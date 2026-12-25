@@ -30,6 +30,18 @@ class Service(registry_pb2_grpc.AgentRegistryServicer):
     def DraftAgent(self, request, context):
         return self.dispatch("DraftAgent", request, context)
 
+    def UpdateAgent(self, request, context):
+        return self.dispatch("UpdateAgent", request, context)
+
+    def ListVersions(self, request, context):
+        return self.dispatch("ListVersions", request, context)
+
+    def RestoreVersion(self, request, context):
+        return self.dispatch("RestoreVersion", request, context)
+
+    def ListModels(self, request, context):
+        return self.dispatch("ListModels", request, context)
+
     def PublishAgent(self, request, context):
         return self.dispatch("PublishAgent", request, context)
 

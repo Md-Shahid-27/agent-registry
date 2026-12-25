@@ -45,6 +45,26 @@ class AgentRegistryStub:
                 request_serializer=registry__api_dot_registry__pb2.DraftRequest.SerializeToString,
                 response_deserializer=registry__api_dot_registry__pb2.Revision.FromString,
                 _registered_method=True)
+        self.UpdateAgent = channel.unary_unary(
+                '/agents.v1.AgentRegistry/UpdateAgent',
+                request_serializer=registry__api_dot_registry__pb2.UpdateRequest.SerializeToString,
+                response_deserializer=registry__api_dot_registry__pb2.Revision.FromString,
+                _registered_method=True)
+        self.ListVersions = channel.unary_unary(
+                '/agents.v1.AgentRegistry/ListVersions',
+                request_serializer=registry__api_dot_registry__pb2.HistoryRequest.SerializeToString,
+                response_deserializer=registry__api_dot_registry__pb2.AgentList.FromString,
+                _registered_method=True)
+        self.RestoreVersion = channel.unary_unary(
+                '/agents.v1.AgentRegistry/RestoreVersion',
+                request_serializer=registry__api_dot_registry__pb2.RestoreRequest.SerializeToString,
+                response_deserializer=registry__api_dot_registry__pb2.Revision.FromString,
+                _registered_method=True)
+        self.ListModels = channel.unary_unary(
+                '/agents.v1.AgentRegistry/ListModels',
+                request_serializer=registry__api_dot_registry__pb2.ModelQuery.SerializeToString,
+                response_deserializer=registry__api_dot_registry__pb2.ModelList.FromString,
+                _registered_method=True)
         self.PublishAgent = channel.unary_unary(
                 '/agents.v1.AgentRegistry/PublishAgent',
                 request_serializer=registry__api_dot_registry__pb2.VersionRequest.SerializeToString,
@@ -83,6 +103,30 @@ class AgentRegistryServicer:
         raise NotImplementedError('Method not implemented!')
 
     def DraftAgent(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def UpdateAgent(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListVersions(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def RestoreVersion(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ListModels(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -130,6 +174,26 @@ def add_AgentRegistryServicer_to_server(servicer, server):
                     servicer.DraftAgent,
                     request_deserializer=registry__api_dot_registry__pb2.DraftRequest.FromString,
                     response_serializer=registry__api_dot_registry__pb2.Revision.SerializeToString,
+            ),
+            'UpdateAgent': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateAgent,
+                    request_deserializer=registry__api_dot_registry__pb2.UpdateRequest.FromString,
+                    response_serializer=registry__api_dot_registry__pb2.Revision.SerializeToString,
+            ),
+            'ListVersions': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListVersions,
+                    request_deserializer=registry__api_dot_registry__pb2.HistoryRequest.FromString,
+                    response_serializer=registry__api_dot_registry__pb2.AgentList.SerializeToString,
+            ),
+            'RestoreVersion': grpc.unary_unary_rpc_method_handler(
+                    servicer.RestoreVersion,
+                    request_deserializer=registry__api_dot_registry__pb2.RestoreRequest.FromString,
+                    response_serializer=registry__api_dot_registry__pb2.Revision.SerializeToString,
+            ),
+            'ListModels': grpc.unary_unary_rpc_method_handler(
+                    servicer.ListModels,
+                    request_deserializer=registry__api_dot_registry__pb2.ModelQuery.FromString,
+                    response_serializer=registry__api_dot_registry__pb2.ModelList.SerializeToString,
             ),
             'PublishAgent': grpc.unary_unary_rpc_method_handler(
                     servicer.PublishAgent,
@@ -212,6 +276,114 @@ class AgentRegistry:
             '/agents.v1.AgentRegistry/DraftAgent',
             registry__api_dot_registry__pb2.DraftRequest.SerializeToString,
             registry__api_dot_registry__pb2.Revision.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateAgent(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/agents.v1.AgentRegistry/UpdateAgent',
+            registry__api_dot_registry__pb2.UpdateRequest.SerializeToString,
+            registry__api_dot_registry__pb2.Revision.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListVersions(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/agents.v1.AgentRegistry/ListVersions',
+            registry__api_dot_registry__pb2.HistoryRequest.SerializeToString,
+            registry__api_dot_registry__pb2.AgentList.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def RestoreVersion(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/agents.v1.AgentRegistry/RestoreVersion',
+            registry__api_dot_registry__pb2.RestoreRequest.SerializeToString,
+            registry__api_dot_registry__pb2.Revision.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ListModels(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/agents.v1.AgentRegistry/ListModels',
+            registry__api_dot_registry__pb2.ModelQuery.SerializeToString,
+            registry__api_dot_registry__pb2.ModelList.FromString,
             options,
             channel_credentials,
             insecure,

@@ -1,6 +1,5 @@
 """Transactional SQLite storage for immutable configurations and system bindings."""
 
-import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -8,6 +7,8 @@ from pathlib import Path
 import grpc
 
 from registry_api import registry_pb2 as api
+
+from .configuration import RegistryError, identifier, models, normalize, require, validate
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS revisions (
@@ -24,41 +25,6 @@ CREATE TABLE IF NOT EXISTS selections (
     FOREIGN KEY (agent_id, version) REFERENCES revisions(agent_id, version)
 );
 """
-
-
-class RegistryError(Exception):
-    def __init__(self, code, message):
-        super().__init__(message)
-        self.code = code
-
-
-def require(condition, reason, code=grpc.StatusCode.INVALID_ARGUMENT):
-    if not condition:
-        raise RegistryError(code, reason)
-
-
-def identifier(value):
-    require(re.fullmatch(r"[a-z][a-z0-9_-]{0,62}", value), "Invalid identifier")
-    return value
-
-
-def validate(config):
-    require(config.system_prompt.strip() and len(config.system_prompt) <= 16000, "Invalid prompt")
-    require(re.fullmatch(r"[A-Za-z0-9_./:-]{0,128}", config.model), "Invalid model")
-    require(config.max_steps <= 100 and config.timeout_seconds <= 3600, "Invalid budget")
-    require(
-        len(config.access) <= 16 and len({a.server for a in config.access}) == len(config.access),
-        "Duplicate or excessive MCP servers",
-    )
-    require(sum(len(a.tools) for a in config.access) <= 128, "Too many tools")
-    for access in config.access:
-        require(re.fullmatch(r"[a-z][a-z0-9_]{0,30}", access.server), "Invalid server")
-        require(
-            access.tools and len(set(access.tools)) == len(access.tools),
-            "Expected unique tool names",
-        )
-        for name in access.tools:
-            require(re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name), "Invalid tool name")
 
 
 def revision(row):
@@ -91,30 +57,79 @@ class Store:
     def execute(self, method, request):
         with closing(sqlite3.connect(self.path, timeout=3)) as db, db:
             db.execute("PRAGMA foreign_keys=ON")
-            if method in {"CreateAgent", "DraftAgent", "PublishAgent", "SelectConfig"}:
+            if method in {
+                "CreateAgent",
+                "DraftAgent",
+                "PublishAgent",
+                "SelectConfig",
+                "UpdateAgent",
+                "RestoreVersion",
+            }:
                 # Serialize the version check and the write across all workers.
                 db.execute("BEGIN IMMEDIATE")
             return getattr(self, method)(db, request)
 
     def CreateAgent(self, db, req):
-        validate(req.config)
+        config = normalize(req.config)
         agent = identifier(req.agent_id)
         exists = db.execute("SELECT 1 FROM revisions WHERE agent_id=?", (agent,)).fetchone()
         require(not exists, "Agent already exists", grpc.StatusCode.ALREADY_EXISTS)
-        db.execute(
-            "INSERT INTO revisions VALUES (?,1,0,?)", (agent, req.config.SerializeToString())
-        )
+        db.execute("INSERT INTO revisions VALUES (?,1,0,?)", (agent, config.SerializeToString()))
         return get(db, agent)
 
     def DraftAgent(self, db, req):
-        validate(req.config)
+        config = normalize(req.config)
         latest = get(db, req.agent_id)
         require(latest.version == req.expected_version, "Stale draft", grpc.StatusCode.ABORTED)
         db.execute(
             "INSERT INTO revisions VALUES (?,?,0,?)",
-            (req.agent_id, latest.version + 1, req.config.SerializeToString()),
+            (req.agent_id, latest.version + 1, config.SerializeToString()),
         )
         return get(db, req.agent_id)
+
+    def ListModels(self, db, req):
+        return api.ModelList(models=models())
+
+    def ListVersions(self, db, req):
+        require(req.limit <= 100, "Page limit exceeds 100")
+        rows = db.execute(
+            """SELECT * FROM revisions WHERE agent_id=? AND (?=0 OR version<?)
+            ORDER BY version DESC LIMIT ?""",
+            (identifier(req.agent_id), req.before_version, req.before_version, req.limit or 50),
+        )
+        return api.AgentList(agents=[revision(row) for row in rows])
+
+    def UpdateAgent(self, db, req):
+        """Apply only named fields, preserving explicit zeros and untouched tool grants."""
+        latest = get(db, req.agent_id)
+        require(req.expected_version == latest.version, "Stale update", grpc.StatusCode.ABORTED)
+        fields = set(req.fields) or {field.name for field, _ in req.config.ListFields()}
+        known = api.Configuration.DESCRIPTOR.fields_by_name
+        require(fields and fields.issubset(known), "Specify valid configuration fields")
+        require(all(field.name in fields for field, _ in req.config.ListFields()), "Unmasked field")
+        config = latest.config
+        for key in fields:
+            config.ClearField(key)
+            if key == "access":
+                config.access.extend(req.config.access)
+            elif not known[key].has_presence or req.config.HasField(key):
+                setattr(config, key, getattr(req.config, key))
+        return self.DraftAgent(
+            db,
+            api.DraftRequest(
+                agent_id=req.agent_id, expected_version=req.expected_version, config=config
+            ),
+        )
+
+    def RestoreVersion(self, db, req):
+        require(req.source_version > 0, "Choose a source version")
+        source = get(db, req.agent_id, req.source_version)
+        return self.DraftAgent(
+            db,
+            api.DraftRequest(
+                agent_id=req.agent_id, expected_version=req.expected_version, config=source.config
+            ),
+        )
 
     def PublishAgent(self, db, req):
         latest = get(db, req.agent_id)
@@ -123,6 +138,7 @@ class Store:
             "Publish the latest version only",
             grpc.StatusCode.ABORTED,
         )
+        validate(latest.config)
         db.execute(
             "UPDATE revisions SET published=1 WHERE agent_id=? AND version=?",
             (req.agent_id, req.version),
@@ -147,6 +163,7 @@ class Store:
         identifier(req.system)
         require(req.version > 0, "Selection needs an explicit version")
         selected = get(db, req.agent_id, req.version, published=True)
+        validate(selected.config)
         db.execute(
             """INSERT INTO selections VALUES (?,?,?) ON CONFLICT(system) DO UPDATE
             SET agent_id=excluded.agent_id,version=excluded.version""",
@@ -156,9 +173,19 @@ class Store:
 
     def ResolveAgent(self, db, req):
         if req.WhichOneof("selector") == "system":
+            require(not req.version, "System selection is already pinned")
             selection = db.execute(
                 "SELECT agent_id,version FROM selections WHERE system=?", (identifier(req.system),)
             ).fetchone()
             require(selection, "Unknown system", grpc.StatusCode.NOT_FOUND)
-            return get(db, *selection, published=True)
-        return get(db, req.agent_id, published=True)
+            selected = get(db, *selection, published=True)
+        else:
+            selected = get(db, req.agent_id, req.version, published=True)
+        try:
+            validate(selected.config)
+        except RegistryError as error:
+            raise RegistryError(
+                grpc.StatusCode.FAILED_PRECONDITION,
+                "Publish a valid configuration with explicit model and limits",
+            ) from error
+        return selected
