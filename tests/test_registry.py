@@ -1,0 +1,113 @@
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import grpc
+
+from registry.server import start
+from registry_api import registry_pb2 as api
+from registry_api import registry_pb2_grpc as rpc
+
+
+class RegistryTests(unittest.TestCase):
+    def setUp(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.db = folder / "agents.db"
+        self.socket = folder / "registry.sock"
+        self.launch()
+
+    def launch(self):
+        self.server = start(self.socket, self.db)
+        self.addCleanup(lambda server=self.server: server.stop(0).wait())
+        channel = self.enterContext(grpc.insecure_channel("unix:" + str(self.socket)))
+        self.stub = rpc.AgentRegistryStub(channel)
+
+    def create(self):
+        return self.stub.CreateAgent(
+            api.CreateRequest(
+                agent_id="ops",
+                config=api.Configuration(
+                    system_prompt="Check health",
+                    access=[api.ToolAccess(server="workspace", tools=["read_get_service_health"])],
+                ),
+            ),
+            timeout=3,
+        )
+
+    def assert_code(self, code, method, req):
+        with self.assertRaises(grpc.RpcError) as error:
+            method(req, timeout=3)
+        self.assertEqual(error.exception.code(), code)
+
+    def test_drafts_do_not_replace_selected_revision(self):
+        first = self.create()
+        self.assertEqual(first.status, api.Revision.DRAFT)
+        self.assert_code(
+            grpc.StatusCode.NOT_FOUND, self.stub.ResolveAgent, api.ResolveRequest(agent_id="ops")
+        )
+        selection = api.Selection(system="billing", agent_id="ops", version=1)
+        self.assert_code(grpc.StatusCode.NOT_FOUND, self.stub.SelectConfig, selection)
+        self.stub.PublishAgent(api.VersionRequest(agent_id="ops", version=1))
+        self.stub.SelectConfig(selection)
+        draft = self.stub.DraftAgent(
+            api.DraftRequest(
+                agent_id="ops", expected_version=1, config=api.Configuration(system_prompt="New")
+            )
+        )
+        self.assertEqual(draft.version, 2)
+        self.assertEqual(self.stub.GetAgent(api.VersionRequest(agent_id="ops")), draft)
+        self.assertEqual(self.stub.ListAgents(api.ListRequest()).agents[0], draft)
+        self.assertEqual(self.stub.ResolveAgent(api.ResolveRequest(agent_id="ops")).version, 1)
+        self.stub.PublishAgent(api.VersionRequest(agent_id="ops", version=2))
+        self.assertEqual(self.stub.ResolveAgent(api.ResolveRequest(agent_id="ops")).version, 2)
+        self.server.stop(0).wait()
+        self.launch()
+        active = self.stub.ResolveAgent(api.ResolveRequest(system="billing"))
+        self.assertEqual(active.version, 1)
+        self.assertEqual(active.config, first.config)
+
+    def test_duplicate_and_invalid(self):
+        self.create()
+        self.assert_code(
+            grpc.StatusCode.ALREADY_EXISTS,
+            self.stub.CreateAgent,
+            api.CreateRequest(agent_id="ops", config=api.Configuration(system_prompt="X")),
+        )
+        self.assert_code(
+            grpc.StatusCode.INVALID_ARGUMENT,
+            self.stub.CreateAgent,
+            api.CreateRequest(
+                agent_id="bad",
+                config=api.Configuration(
+                    system_prompt="x", access=[api.ToolAccess(server="workspace", tools=["*"])]
+                ),
+            ),
+        )
+        self.assert_code(
+            grpc.StatusCode.ABORTED,
+            self.stub.PublishAgent,
+            api.VersionRequest(agent_id="ops", version=4),
+        )
+
+    def test_concurrent_edits(self):
+        self.create()
+
+        def edit(i):
+            try:
+                self.stub.DraftAgent(
+                    api.DraftRequest(
+                        agent_id="ops",
+                        expected_version=1,
+                        config=api.Configuration(system_prompt=str(i)),
+                    ),
+                    timeout=5,
+                )
+                return grpc.StatusCode.OK
+            except grpc.RpcError as error:
+                return error.code()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertCountEqual(
+                pool.map(edit, [1, 2]), [grpc.StatusCode.OK, grpc.StatusCode.ABORTED]
+            )

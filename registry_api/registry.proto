@@ -1,0 +1,45 @@
+syntax = "proto3";
+package agents.v1;
+
+// Administrative operations are distinct from runtime configuration resolution.
+service AgentRegistry {
+  rpc CreateAgent(CreateRequest) returns (Revision);
+  rpc DraftAgent(DraftRequest) returns (Revision);
+  rpc PublishAgent(VersionRequest) returns (Revision);
+  rpc GetAgent(VersionRequest) returns (Revision);
+  rpc ListAgents(ListRequest) returns (AgentList);
+  rpc SelectConfig(Selection) returns (Revision);
+  rpc ResolveAgent(ResolveRequest) returns (Revision);
+}
+
+message ToolAccess {
+  string server = 1;
+  repeated string tools = 2; // Original MCP tool names, before client prefixes.
+}
+message Configuration {
+  string system_prompt = 1;
+  string model = 2; // Empty selects the provider default.
+  uint32 max_steps = 3; // Zero inherits the worker limit.
+  uint32 timeout_seconds = 4;
+  repeated ToolAccess access = 5; // Empty denies all tools.
+}
+message CreateRequest { string agent_id = 1; Configuration config = 2; }
+message DraftRequest {
+  string agent_id = 1;
+  uint32 expected_version = 2;
+  Configuration config = 3; // Full replacement.
+}
+message VersionRequest { string agent_id = 1; uint32 version = 2; }
+message ListRequest { string after_id = 1; uint32 limit = 2; }
+message AgentList { repeated Revision agents = 1; }
+message Selection { string system = 1; string agent_id = 2; uint32 version = 3; }
+message ResolveRequest {
+  oneof selector { string agent_id = 1; string system = 2; }
+}
+message Revision {
+  string agent_id = 1;
+  uint32 version = 2;
+  enum Status { UNSPECIFIED = 0; DRAFT = 1; PUBLISHED = 2; }
+  Status status = 3;
+  Configuration config = 4;
+}
