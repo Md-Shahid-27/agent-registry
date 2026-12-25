@@ -1,27 +1,61 @@
+import os
+import subprocess
 import tempfile
 import unittest
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import grpc
 
-from registry.server import start
 from registry_api import registry_pb2 as api
 from registry_api import registry_pb2_grpc as rpc
 
 
+@unittest.skipUnless(
+    os.environ.get("TEST_DATABASE_URL"), "Set TEST_DATABASE_URL for PostgreSQL tests"
+)
 class RegistryTests(unittest.TestCase):
     def setUp(self):
         folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.db = folder / "agents.db"
         self.socket = folder / "registry.sock"
+        url = os.environ["TEST_DATABASE_URL"]
+        self.schema = "test_" + uuid.uuid4().hex
+        self.url = url + ("&" if urlsplit(url).query else "?") + "search_path=" + self.schema
+
+        def sql(statement):
+            subprocess.run(
+                ["psql", "-d", url, "-qX", "-v", "ON_ERROR_STOP=1"],
+                input=statement,
+                text=True,
+                check=True,
+            )
+
+        sql(f"CREATE SCHEMA {self.schema};")
+        self.addCleanup(sql, f"DROP SCHEMA {self.schema} CASCADE;")
+        sql(f"SET search_path = {self.schema};" + Path("migrations/001_registry.sql").read_text())
         self.launch()
 
     def launch(self):
-        self.server = start(self.socket, self.db)
-        self.addCleanup(lambda server=self.server: server.stop(0).wait())
+        self.server = subprocess.Popen(
+            ["bin/server"],
+            env=dict(
+                os.environ,
+                DATABASE_URL=self.url,
+                AGENT_REGISTRY_SOCKET=str(self.socket),
+                AGENT_MODELS="example,other",
+            ),
+        )
+        self.addCleanup(self.stop_server, self.server)
         channel = self.enterContext(grpc.insecure_channel("unix:" + str(self.socket)))
+        grpc.channel_ready_future(channel).result(timeout=5)
         self.stub = rpc.AgentRegistryStub(channel)
+
+    def stop_server(self, server):
+        if server.poll() is None:
+            server.terminate()
+            server.wait(timeout=5)
 
     def create(self):
         return self.stub.CreateAgent(
@@ -64,7 +98,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(self.stub.ResolveAgent(api.ResolveRequest(agent_id="ops")).version, 1)
         self.stub.PublishAgent(api.VersionRequest(agent_id="ops", version=2))
         self.assertEqual(self.stub.ResolveAgent(api.ResolveRequest(agent_id="ops")).version, 2)
-        self.server.stop(0).wait()
+        self.stop_server(self.server)
         self.launch()
         active = self.stub.ResolveAgent(api.ResolveRequest(system="billing"))
         self.assertEqual(active.version, 1)

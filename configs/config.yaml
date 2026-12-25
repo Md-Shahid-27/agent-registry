@@ -1,0 +1,58 @@
+# Agent Registry default configuration.
+# Environment variables override values specified here (see internal/config/config.go).
+
+server:
+  # Private Unix domain socket path for primary gRPC traffic (agents.v1 + v1).
+  # Overridden by AGENT_REGISTRY_SOCKET.
+  unix_socket: "run/agent-registry.sock"
+
+  # Maximum inbound gRPC message size in bytes (128 KiB, matches existing boundary).
+  max_recv_msg_bytes: 131072
+
+  # Default per-RPC timeout.
+  rpc_timeout: "5s"
+
+  # Graceful shutdown timeout before forcing connection close.
+  stop_timeout: "5s"
+
+  # Optional HTTP server (disabled by default per ADR-008; loopback binding recommended).
+  # Setting REGISTRY_HTTP_ADDR overrides addr and enables the HTTP server.
+  http:
+    enabled: false
+    addr: "127.0.0.1:8080"
+
+  # Optional TCP gRPC server (disabled by default; primary transport is unix_socket).
+  # Setting REGISTRY_GRPC_ADDR overrides addr and enables the TCP gRPC server.
+  grpc:
+    enabled: false
+    addr: "127.0.0.1:9090"
+
+storage:
+  # Storage backend driver: "postgres" or "memory" (local/dev testing).
+  # Overridden by REGISTRY_STORAGE_DRIVER.
+  driver: "postgres"
+
+  # PostgreSQL DSN. Populate via DATABASE_URL environment variable; never commit credentials.
+  database_url: ""
+
+  # pgxpool sizing and lifecycle tuning.
+  max_conns: 16
+  min_conns: 2
+  max_conn_lifetime: "30m"
+  max_conn_idle_time: "5m"
+  health_check_period: "30s"
+  connect_timeout: "5s"
+
+catalog:
+  # Allowed model IDs. Empty list means unrestricted model IDs.
+  # Overridden by AGENT_MODELS (comma-separated).
+  models: []
+
+log:
+  # Log level: "debug", "info", "warn", or "error".
+  # Overridden by REGISTRY_LOG_LEVEL.
+  level: "info"
+
+  # Log format: "json" or "text".
+  # Overridden by REGISTRY_LOG_FORMAT.
+  format: "json"

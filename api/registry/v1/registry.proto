@@ -1,0 +1,182 @@
+syntax = "proto3";
+
+package agents.registry.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/Md-Shahid-27/agent-registry/api/registry/v1;v1";
+
+// AgentRegistry exposes Kratos HTTP and gRPC endpoints mirroring agents.v1.AgentRegistry.
+service AgentRegistry {
+  rpc CreateAgent(CreateRequest) returns (Revision) {
+    option (google.api.http) = {
+      post: "/v1/agents"
+      body: "*"
+    };
+  }
+
+  rpc DraftAgent(DraftRequest) returns (Revision) {
+    option (google.api.http) = {
+      post: "/v1/agents/{agent_id}/drafts"
+      body: "*"
+    };
+  }
+
+  rpc UpdateAgent(UpdateRequest) returns (Revision) {
+    option (google.api.http) = {
+      patch: "/v1/agents/{agent_id}"
+      body: "*"
+    };
+  }
+
+  rpc RestoreVersion(RestoreRequest) returns (Revision) {
+    option (google.api.http) = {
+      post: "/v1/agents/{agent_id}/versions/{source_version}:restore"
+      body: "*"
+    };
+  }
+
+  rpc PublishAgent(VersionRequest) returns (Revision) {
+    option (google.api.http) = {
+      post: "/v1/agents/{agent_id}/versions/{version}:publish"
+      body: "*"
+    };
+  }
+
+  rpc GetAgent(VersionRequest) returns (Revision) {
+    option (google.api.http) = {
+      get: "/v1/agents/{agent_id}"
+      additional_bindings {
+        get: "/v1/agents/{agent_id}/versions/{version}"
+      }
+    };
+  }
+
+  rpc ListAgents(ListRequest) returns (AgentList) {
+    option (google.api.http) = {
+      get: "/v1/agents"
+    };
+  }
+
+  rpc ListVersions(HistoryRequest) returns (AgentList) {
+    option (google.api.http) = {
+      get: "/v1/agents/{agent_id}/versions"
+    };
+  }
+
+  rpc ListModels(ModelQuery) returns (ModelList) {
+    option (google.api.http) = {
+      get: "/v1/models"
+    };
+  }
+
+  rpc SelectConfig(Selection) returns (Revision) {
+    option (google.api.http) = {
+      put: "/v1/systems/{system}/selection"
+      body: "*"
+    };
+  }
+
+  rpc ResolveAgent(ResolveRequest) returns (Revision) {
+    option (google.api.http) = {
+      get: "/v1/resolve"
+    };
+  }
+}
+
+message ToolAccess {
+  string server = 1;
+  repeated string tools = 2; // Original MCP tool names, before client prefixes.
+}
+
+message Configuration {
+  string system_prompt = 1;
+  string model = 2; // Required on create and draft.
+  uint32 max_steps = 3; // Zero applies the registry default.
+  uint32 timeout_seconds = 4;
+  repeated ToolAccess access = 5; // Empty denies all tools.
+  optional double temperature = 6;
+  optional double top_p = 7;
+  optional int32 seed = 8;
+  uint32 max_completion_tokens = 9;
+  optional double frequency_penalty = 10;
+  optional double presence_penalty = 11;
+  uint32 max_task_chars = 12;
+  uint32 tool_output_chars = 13;
+}
+
+message CreateRequest {
+  string agent_id = 1;
+  Configuration config = 2;
+}
+
+message DraftRequest {
+  string agent_id = 1;
+  uint32 expected_version = 2;
+  Configuration config = 3; // Full replacement.
+}
+
+message VersionRequest {
+  string agent_id = 1;
+  uint32 version = 2;
+}
+
+message ListRequest {
+  string after_id = 1;
+  uint32 limit = 2;
+}
+
+message AgentList {
+  repeated Revision agents = 1;
+}
+
+message Selection {
+  string system = 1;
+  string agent_id = 2;
+  uint32 version = 3;
+}
+
+message ResolveRequest {
+  oneof selector {
+    string agent_id = 1;
+    string system = 2;
+  }
+  uint32 version = 3; // Optional published version for the model worker.
+}
+
+message Revision {
+  string agent_id = 1;
+  uint32 version = 2;
+  enum Status {
+    UNSPECIFIED = 0;
+    DRAFT = 1;
+    PUBLISHED = 2;
+  }
+  Status status = 3;
+  Configuration config = 4;
+}
+
+message UpdateRequest {
+  string agent_id = 1;
+  uint32 expected_version = 2;
+  Configuration config = 3;
+  repeated string fields = 4; // Optional top-level field names. An absent value clears the field.
+}
+
+message HistoryRequest {
+  string agent_id = 1;
+  uint32 before_version = 2;
+  uint32 limit = 3;
+}
+
+message RestoreRequest {
+  string agent_id = 1;
+  uint32 expected_version = 2;
+  uint32 source_version = 3;
+}
+
+message ModelQuery {}
+
+message ModelList {
+  repeated string models = 1;
+}
