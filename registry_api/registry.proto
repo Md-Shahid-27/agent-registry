@@ -34,6 +34,9 @@ message Configuration {
   optional double presence_penalty = 11;
   uint32 max_task_chars = 12;
   uint32 tool_output_chars = 13;
+  string provider = 14; // Trusted deployment profile. Empty selects the default.
+  bool disable_sandbox = 15; // Exclude sandbox-capable MCP servers.
+  optional uint32 max_tool_calls = 16; // Zero denies all tool calls.
 }
 message CreateRequest { string agent_id = 1; Configuration config = 2; }
 message DraftRequest {

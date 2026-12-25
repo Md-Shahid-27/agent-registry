@@ -26,6 +26,7 @@ import (
 	"github.com/Md-Shahid-27/agent-registry/internal/domain/agent"
 	domerr "github.com/Md-Shahid-27/agent-registry/internal/domain/errors"
 	domreg "github.com/Md-Shahid-27/agent-registry/internal/domain/registry"
+	"github.com/Md-Shahid-27/agent-registry/internal/middleware"
 	registrysvc "github.com/Md-Shahid-27/agent-registry/internal/service/registry"
 	"github.com/Md-Shahid-27/agent-registry/internal/transport/compat"
 	"github.com/Md-Shahid-27/agent-registry/internal/transport/socket"
@@ -269,20 +270,22 @@ func TestServersEndToEnd(t *testing.T) {
 	}
 
 	cfg := config.Default().Server
+	cfg.Tokens.Admin = "test-admin-token-0123456789abcdef"
 	cfg.HTTP.Enabled = true
 	cfg.HTTP.Addr = "127.0.0.1:0"
 	cfg.RPCTimeout = 2 * time.Second
 
-	grpcSrv := NewGRPCServer(cfg, unixLn, compatSvc, v1Svc, logger)
+	metrics := new(middleware.Metrics)
+	grpcSrv := NewGRPCServer(cfg, unixLn, nil, compatSvc, v1Svc, logger, metrics)
 
 	var ready atomic.Bool
 	ready.Store(true)
-	httpSrv := NewHTTPServer(cfg, v1Svc, func(context.Context) error {
+	httpSrv := NewHTTPServer(cfg, nil, v1Svc, func(context.Context) error {
 		if !ready.Load() {
 			return errors.New("db down")
 		}
 		return nil
-	}, logger)
+	}, logger, metrics)
 
 	// Resolve HTTP listener endpoint BEFORE spawning Start to avoid racing Kratos's lazy listenAndEndpoint.
 	ep, err := httpSrv.Endpoint()
@@ -479,6 +482,7 @@ func assertHTTPStatus(t *testing.T, method, url string, body []byte, want int) [
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	req.Header.Set("Authorization", "Bearer test-admin-token-0123456789abcdef")
 	resp, err := stdhttp.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("%s %s failed: %v", method, url, err)

@@ -19,17 +19,23 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AgentRegistry_CreateAgent_FullMethodName    = "/agents.registry.v1.AgentRegistry/CreateAgent"
-	AgentRegistry_DraftAgent_FullMethodName     = "/agents.registry.v1.AgentRegistry/DraftAgent"
-	AgentRegistry_UpdateAgent_FullMethodName    = "/agents.registry.v1.AgentRegistry/UpdateAgent"
-	AgentRegistry_RestoreVersion_FullMethodName = "/agents.registry.v1.AgentRegistry/RestoreVersion"
-	AgentRegistry_PublishAgent_FullMethodName   = "/agents.registry.v1.AgentRegistry/PublishAgent"
-	AgentRegistry_GetAgent_FullMethodName       = "/agents.registry.v1.AgentRegistry/GetAgent"
-	AgentRegistry_ListAgents_FullMethodName     = "/agents.registry.v1.AgentRegistry/ListAgents"
-	AgentRegistry_ListVersions_FullMethodName   = "/agents.registry.v1.AgentRegistry/ListVersions"
-	AgentRegistry_ListModels_FullMethodName     = "/agents.registry.v1.AgentRegistry/ListModels"
-	AgentRegistry_SelectConfig_FullMethodName   = "/agents.registry.v1.AgentRegistry/SelectConfig"
-	AgentRegistry_ResolveAgent_FullMethodName   = "/agents.registry.v1.AgentRegistry/ResolveAgent"
+	AgentRegistry_ArchiveAgent_FullMethodName    = "/agents.registry.v1.AgentRegistry/ArchiveAgent"
+	AgentRegistry_UnarchiveAgent_FullMethodName  = "/agents.registry.v1.AgentRegistry/UnarchiveAgent"
+	AgentRegistry_GetLifecycle_FullMethodName    = "/agents.registry.v1.AgentRegistry/GetLifecycle"
+	AgentRegistry_ListAudit_FullMethodName       = "/agents.registry.v1.AgentRegistry/ListAudit"
+	AgentRegistry_CreateAgent_FullMethodName     = "/agents.registry.v1.AgentRegistry/CreateAgent"
+	AgentRegistry_CloneAgent_FullMethodName      = "/agents.registry.v1.AgentRegistry/CloneAgent"
+	AgentRegistry_CompareVersions_FullMethodName = "/agents.registry.v1.AgentRegistry/CompareVersions"
+	AgentRegistry_DraftAgent_FullMethodName      = "/agents.registry.v1.AgentRegistry/DraftAgent"
+	AgentRegistry_UpdateAgent_FullMethodName     = "/agents.registry.v1.AgentRegistry/UpdateAgent"
+	AgentRegistry_RestoreVersion_FullMethodName  = "/agents.registry.v1.AgentRegistry/RestoreVersion"
+	AgentRegistry_PublishAgent_FullMethodName    = "/agents.registry.v1.AgentRegistry/PublishAgent"
+	AgentRegistry_GetAgent_FullMethodName        = "/agents.registry.v1.AgentRegistry/GetAgent"
+	AgentRegistry_ListAgents_FullMethodName      = "/agents.registry.v1.AgentRegistry/ListAgents"
+	AgentRegistry_ListVersions_FullMethodName    = "/agents.registry.v1.AgentRegistry/ListVersions"
+	AgentRegistry_ListModels_FullMethodName      = "/agents.registry.v1.AgentRegistry/ListModels"
+	AgentRegistry_SelectConfig_FullMethodName    = "/agents.registry.v1.AgentRegistry/SelectConfig"
+	AgentRegistry_ResolveAgent_FullMethodName    = "/agents.registry.v1.AgentRegistry/ResolveAgent"
 )
 
 // AgentRegistryClient is the client API for AgentRegistry service.
@@ -38,7 +44,13 @@ const (
 //
 // AgentRegistry exposes Kratos HTTP and gRPC endpoints mirroring agents.v1.AgentRegistry.
 type AgentRegistryClient interface {
+	ArchiveAgent(ctx context.Context, in *ArchiveRequest, opts ...grpc.CallOption) (*LifecycleState, error)
+	UnarchiveAgent(ctx context.Context, in *ArchiveRequest, opts ...grpc.CallOption) (*LifecycleState, error)
+	GetLifecycle(ctx context.Context, in *AgentKey, opts ...grpc.CallOption) (*LifecycleState, error)
+	ListAudit(ctx context.Context, in *AuditRequest, opts ...grpc.CallOption) (*AuditPage, error)
 	CreateAgent(ctx context.Context, in *CreateRequest, opts ...grpc.CallOption) (*Revision, error)
+	CloneAgent(ctx context.Context, in *CloneRequest, opts ...grpc.CallOption) (*Revision, error)
+	CompareVersions(ctx context.Context, in *CompareRequest, opts ...grpc.CallOption) (*ConfigDiff, error)
 	DraftAgent(ctx context.Context, in *DraftRequest, opts ...grpc.CallOption) (*Revision, error)
 	UpdateAgent(ctx context.Context, in *UpdateRequest, opts ...grpc.CallOption) (*Revision, error)
 	RestoreVersion(ctx context.Context, in *RestoreRequest, opts ...grpc.CallOption) (*Revision, error)
@@ -59,10 +71,70 @@ func NewAgentRegistryClient(cc grpc.ClientConnInterface) AgentRegistryClient {
 	return &agentRegistryClient{cc}
 }
 
+func (c *agentRegistryClient) ArchiveAgent(ctx context.Context, in *ArchiveRequest, opts ...grpc.CallOption) (*LifecycleState, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LifecycleState)
+	err := c.cc.Invoke(ctx, AgentRegistry_ArchiveAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentRegistryClient) UnarchiveAgent(ctx context.Context, in *ArchiveRequest, opts ...grpc.CallOption) (*LifecycleState, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LifecycleState)
+	err := c.cc.Invoke(ctx, AgentRegistry_UnarchiveAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentRegistryClient) GetLifecycle(ctx context.Context, in *AgentKey, opts ...grpc.CallOption) (*LifecycleState, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LifecycleState)
+	err := c.cc.Invoke(ctx, AgentRegistry_GetLifecycle_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentRegistryClient) ListAudit(ctx context.Context, in *AuditRequest, opts ...grpc.CallOption) (*AuditPage, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AuditPage)
+	err := c.cc.Invoke(ctx, AgentRegistry_ListAudit_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *agentRegistryClient) CreateAgent(ctx context.Context, in *CreateRequest, opts ...grpc.CallOption) (*Revision, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Revision)
 	err := c.cc.Invoke(ctx, AgentRegistry_CreateAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentRegistryClient) CloneAgent(ctx context.Context, in *CloneRequest, opts ...grpc.CallOption) (*Revision, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Revision)
+	err := c.cc.Invoke(ctx, AgentRegistry_CloneAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentRegistryClient) CompareVersions(ctx context.Context, in *CompareRequest, opts ...grpc.CallOption) (*ConfigDiff, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfigDiff)
+	err := c.cc.Invoke(ctx, AgentRegistry_CompareVersions_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +247,13 @@ func (c *agentRegistryClient) ResolveAgent(ctx context.Context, in *ResolveReque
 //
 // AgentRegistry exposes Kratos HTTP and gRPC endpoints mirroring agents.v1.AgentRegistry.
 type AgentRegistryServer interface {
+	ArchiveAgent(context.Context, *ArchiveRequest) (*LifecycleState, error)
+	UnarchiveAgent(context.Context, *ArchiveRequest) (*LifecycleState, error)
+	GetLifecycle(context.Context, *AgentKey) (*LifecycleState, error)
+	ListAudit(context.Context, *AuditRequest) (*AuditPage, error)
 	CreateAgent(context.Context, *CreateRequest) (*Revision, error)
+	CloneAgent(context.Context, *CloneRequest) (*Revision, error)
+	CompareVersions(context.Context, *CompareRequest) (*ConfigDiff, error)
 	DraftAgent(context.Context, *DraftRequest) (*Revision, error)
 	UpdateAgent(context.Context, *UpdateRequest) (*Revision, error)
 	RestoreVersion(context.Context, *RestoreRequest) (*Revision, error)
@@ -196,8 +274,26 @@ type AgentRegistryServer interface {
 // pointer dereference when methods are called.
 type UnimplementedAgentRegistryServer struct{}
 
+func (UnimplementedAgentRegistryServer) ArchiveAgent(context.Context, *ArchiveRequest) (*LifecycleState, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ArchiveAgent not implemented")
+}
+func (UnimplementedAgentRegistryServer) UnarchiveAgent(context.Context, *ArchiveRequest) (*LifecycleState, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UnarchiveAgent not implemented")
+}
+func (UnimplementedAgentRegistryServer) GetLifecycle(context.Context, *AgentKey) (*LifecycleState, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetLifecycle not implemented")
+}
+func (UnimplementedAgentRegistryServer) ListAudit(context.Context, *AuditRequest) (*AuditPage, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListAudit not implemented")
+}
 func (UnimplementedAgentRegistryServer) CreateAgent(context.Context, *CreateRequest) (*Revision, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateAgent not implemented")
+}
+func (UnimplementedAgentRegistryServer) CloneAgent(context.Context, *CloneRequest) (*Revision, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CloneAgent not implemented")
+}
+func (UnimplementedAgentRegistryServer) CompareVersions(context.Context, *CompareRequest) (*ConfigDiff, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CompareVersions not implemented")
 }
 func (UnimplementedAgentRegistryServer) DraftAgent(context.Context, *DraftRequest) (*Revision, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DraftAgent not implemented")
@@ -250,6 +346,78 @@ func RegisterAgentRegistryServer(s grpc.ServiceRegistrar, srv AgentRegistryServe
 	s.RegisterService(&AgentRegistry_ServiceDesc, srv)
 }
 
+func _AgentRegistry_ArchiveAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ArchiveRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentRegistryServer).ArchiveAgent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentRegistry_ArchiveAgent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentRegistryServer).ArchiveAgent(ctx, req.(*ArchiveRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentRegistry_UnarchiveAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ArchiveRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentRegistryServer).UnarchiveAgent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentRegistry_UnarchiveAgent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentRegistryServer).UnarchiveAgent(ctx, req.(*ArchiveRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentRegistry_GetLifecycle_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AgentKey)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentRegistryServer).GetLifecycle(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentRegistry_GetLifecycle_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentRegistryServer).GetLifecycle(ctx, req.(*AgentKey))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentRegistry_ListAudit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AuditRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentRegistryServer).ListAudit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentRegistry_ListAudit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentRegistryServer).ListAudit(ctx, req.(*AuditRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AgentRegistry_CreateAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateRequest)
 	if err := dec(in); err != nil {
@@ -264,6 +432,42 @@ func _AgentRegistry_CreateAgent_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AgentRegistryServer).CreateAgent(ctx, req.(*CreateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentRegistry_CloneAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CloneRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentRegistryServer).CloneAgent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentRegistry_CloneAgent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentRegistryServer).CloneAgent(ctx, req.(*CloneRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentRegistry_CompareVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompareRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentRegistryServer).CompareVersions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentRegistry_CompareVersions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentRegistryServer).CompareVersions(ctx, req.(*CompareRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -456,8 +660,32 @@ var AgentRegistry_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*AgentRegistryServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
+			MethodName: "ArchiveAgent",
+			Handler:    _AgentRegistry_ArchiveAgent_Handler,
+		},
+		{
+			MethodName: "UnarchiveAgent",
+			Handler:    _AgentRegistry_UnarchiveAgent_Handler,
+		},
+		{
+			MethodName: "GetLifecycle",
+			Handler:    _AgentRegistry_GetLifecycle_Handler,
+		},
+		{
+			MethodName: "ListAudit",
+			Handler:    _AgentRegistry_ListAudit_Handler,
+		},
+		{
 			MethodName: "CreateAgent",
 			Handler:    _AgentRegistry_CreateAgent_Handler,
+		},
+		{
+			MethodName: "CloneAgent",
+			Handler:    _AgentRegistry_CloneAgent_Handler,
+		},
+		{
+			MethodName: "CompareVersions",
+			Handler:    _AgentRegistry_CompareVersions_Handler,
 		},
 		{
 			MethodName: "DraftAgent",

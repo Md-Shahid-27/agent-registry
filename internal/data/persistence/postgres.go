@@ -15,7 +15,7 @@ import (
 
 const (
 	defaultConnectTimeout = 5 * time.Second
-	verifySchemaSQL       = `SELECT 1 FROM agent_heads, revisions, selections LIMIT 0`
+	verifySchemaSQL       = `SELECT agent_heads.archived FROM agent_heads, revisions, selections, registry_audit LIMIT 0`
 )
 
 // PoolOptions configures pgxpool sizing, lifecycle, and connection timeouts.
@@ -77,7 +77,7 @@ func OpenPool(ctx context.Context, databaseURL string, opts PoolOptions) (*pgxpo
 // VerifySchema checks that the required registry tables exist and are readable.
 func VerifySchema(ctx context.Context, db DBTX) error {
 	if _, err := db.Exec(ctx, verifySchemaSQL); err != nil {
-		return sanitizeError("verify schema (agent_heads, revisions, selections)", err)
+		return sanitizeError("verify schema (agent_heads, revisions, selections, registry_audit)", err)
 	}
 	return nil
 }

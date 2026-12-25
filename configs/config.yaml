@@ -44,7 +44,8 @@ storage:
   connect_timeout: "5s"
 
 catalog:
-  # Allowed model IDs. Empty list means unrestricted model IDs.
+  # Allowed model IDs. An empty allowlist denies every model by default.
+  allow_unrestricted: false
   # Overridden by AGENT_MODELS (comma-separated).
   models: []
 

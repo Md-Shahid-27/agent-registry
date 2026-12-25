@@ -33,12 +33,15 @@ func configToDomain(src *apiv1.Configuration) (agent.Configuration, map[string]b
 		TimeoutSeconds:      src.TimeoutSeconds,
 		Temperature:         cloneFloat64Ptr(src.Temperature),
 		TopP:                cloneFloat64Ptr(src.TopP),
-		Seed:                cloneInt32Ptr(src.Seed),
+		Seed:                cloneIntPtr(src.Seed),
 		MaxCompletionTokens: src.MaxCompletionTokens,
 		FrequencyPenalty:    cloneFloat64Ptr(src.FrequencyPenalty),
 		PresencePenalty:     cloneFloat64Ptr(src.PresencePenalty),
 		MaxTaskChars:        src.MaxTaskChars,
 		ToolOutputChars:     src.ToolOutputChars,
+		Provider:            src.Provider,
+		DisableSandbox:      src.DisableSandbox,
+		MaxToolCalls:        cloneIntPtr(src.MaxToolCalls),
 	}
 	if len(src.Access) > 0 {
 		cfg.Access = make([]agent.ToolAccess, len(src.Access))
@@ -71,12 +74,15 @@ func configToProto(src agent.Configuration) *apiv1.Configuration {
 		TimeoutSeconds:      src.TimeoutSeconds,
 		Temperature:         cloneFloat64Ptr(src.Temperature),
 		TopP:                cloneFloat64Ptr(src.TopP),
-		Seed:                cloneInt32Ptr(src.Seed),
+		Seed:                cloneIntPtr(src.Seed),
 		MaxCompletionTokens: src.MaxCompletionTokens,
 		FrequencyPenalty:    cloneFloat64Ptr(src.FrequencyPenalty),
 		PresencePenalty:     cloneFloat64Ptr(src.PresencePenalty),
 		MaxTaskChars:        src.MaxTaskChars,
 		ToolOutputChars:     src.ToolOutputChars,
+		Provider:            src.Provider,
+		DisableSandbox:      src.DisableSandbox,
+		MaxToolCalls:        cloneIntPtr(src.MaxToolCalls),
 	}
 	if len(src.Access) > 0 {
 		out.Access = make([]*apiv1.ToolAccess, len(src.Access))
@@ -222,7 +228,7 @@ func cloneFloat64Ptr(v *float64) *float64 {
 	return &cp
 }
 
-func cloneInt32Ptr(v *int32) *int32 {
+func cloneIntPtr[T int32 | uint32](v *T) *T {
 	if v == nil {
 		return nil
 	}

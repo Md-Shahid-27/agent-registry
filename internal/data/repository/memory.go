@@ -35,11 +35,14 @@ type MemoryRepository struct {
 	revisions  map[revisionKey]*agent.Revision
 	selections map[string]pinTarget
 	pingErr    atomic.Pointer[error]
+	archived   map[string]bool
+	audit      []domreg.AuditEvent
 }
 
 // NewMemoryRepository returns an empty MemoryRepository ready for concurrent use.
 func NewMemoryRepository() *MemoryRepository {
 	return &MemoryRepository{
+		archived:   make(map[string]bool),
 		heads:      make(map[string]uint32),
 		revisions:  make(map[revisionKey]*agent.Revision),
 		selections: make(map[string]pinTarget),
@@ -123,7 +126,7 @@ func (r *MemoryRepository) ListAgents(ctx context.Context, afterID string, limit
 	}
 	ids := make([]string, 0, len(r.heads))
 	for id := range r.heads {
-		if id > afterID {
+		if id > afterID && !r.archived[id] {
 			ids = append(ids, id)
 		}
 	}
@@ -211,6 +214,9 @@ func (r *MemoryRepository) lookupRevisionLocked(key revisionKey, overlay map[rev
 }
 
 func (r *MemoryRepository) findRevisionLocked(agentID string, version uint32, publishedOnly bool, overlay map[revisionKey]*agent.Revision) (*agent.Revision, error) {
+	if publishedOnly && r.archived[agentID] {
+		return nil, domerr.NotFound(domerr.ReasonNotFound, "Configuration not found")
+	}
 	if version > 0 {
 		rev, ok := r.lookupRevisionLocked(revisionKey{agentID: agentID, version: version}, overlay)
 		if !ok || (publishedOnly && rev.Status != agent.StatusPublished) {
@@ -273,13 +279,14 @@ func (r *MemoryRepository) resolveSystemLocked(system string, tx *memoryTx) (*ag
 		revOverlay = tx.revisions
 	}
 	rev, ok := r.lookupRevisionLocked(revisionKey(target), revOverlay)
-	if !ok || rev.Status != agent.StatusPublished {
+	if !ok || r.archived[target.agentID] || rev.Status != agent.StatusPublished {
 		return nil, domerr.NotFound(domerr.ReasonNotFound, "Configuration not found")
 	}
 	return rev.Clone(), nil
 }
 
 type memoryTx struct {
+	events     []domreg.AuditEvent
 	repo       *MemoryRepository
 	heads      map[string]uint32
 	revisions  map[revisionKey]*agent.Revision
@@ -287,6 +294,9 @@ type memoryTx struct {
 }
 
 func (tx *memoryTx) commit() {
+	for _, event := range tx.events {
+		tx.repo.record(event)
+	}
 	for id, v := range tx.heads {
 		tx.repo.heads[id] = v
 	}
@@ -314,7 +324,7 @@ func (tx *memoryTx) LockHead(ctx context.Context, agentID string) (uint32, error
 		return 0, err
 	}
 	v, ok := tx.repo.lookupHeadLocked(agentID, tx.heads)
-	if !ok {
+	if !ok || tx.repo.archived[agentID] {
 		return 0, domerr.NotFound(domerr.ReasonAgentNotFound, "Agent not found")
 	}
 	return v, nil
@@ -325,7 +335,7 @@ func (tx *memoryTx) AdvanceHead(ctx context.Context, agentID string) error {
 		return err
 	}
 	v, ok := tx.repo.lookupHeadLocked(agentID, tx.heads)
-	if !ok {
+	if !ok || tx.repo.archived[agentID] {
 		return domerr.NotFound(domerr.ReasonAgentNotFound, "Agent not found")
 	}
 	if v == agent.MaxVersion {
@@ -353,6 +363,7 @@ func (tx *memoryTx) InsertDraft(ctx context.Context, agentID string, version uin
 		Config:  cfg.Clone(),
 	}
 	tx.revisions[key] = rev
+	tx.events = append(tx.events, newAudit(ctx, agentID, version, draftAction(version), ""))
 	return rev.Clone(), nil
 }
 
@@ -368,6 +379,7 @@ func (tx *memoryTx) Publish(ctx context.Context, agentID string, version uint32)
 	updated := existing.Clone()
 	updated.Status = agent.StatusPublished
 	tx.revisions[key] = updated
+	tx.events = append(tx.events, newAudit(ctx, agentID, version, "publish", ""))
 	return updated.Clone(), nil
 }
 
@@ -390,9 +402,10 @@ func (tx *memoryTx) Pin(ctx context.Context, system string, agentID string, vers
 		return err
 	}
 	key := revisionKey{agentID: agentID, version: version}
-	if _, ok := tx.repo.lookupRevisionLocked(key, tx.revisions); !ok {
+	if _, ok := tx.repo.lookupRevisionLocked(key, tx.revisions); !ok || tx.repo.archived[agentID] {
 		return domerr.NotFound(domerr.ReasonNotFound, "Configuration not found")
 	}
+	tx.events = append(tx.events, newAudit(ctx, agentID, version, "select", system))
 	tx.selections[system] = pinTarget{agentID: agentID, version: version}
 	return nil
 }

@@ -50,6 +50,12 @@ func ValidateWithModelCheck(cfg Configuration, allowModel func(string) bool) err
 	if strings.TrimSpace(cfg.SystemPrompt) == "" || utf8.RuneCountInString(cfg.SystemPrompt) > MaxPromptRunes {
 		return domerr.InvalidArgument(domerr.ReasonConfigInvalid, "Invalid prompt")
 	}
+	if cfg.Provider != "" && !identifierPattern.MatchString(cfg.Provider) {
+		return domerr.InvalidArgument(domerr.ReasonConfigInvalid, "Invalid provider profile")
+	}
+	if cfg.MaxToolCalls != nil && *cfg.MaxToolCalls > MaxStepsLimit {
+		return domerr.InvalidArgument(domerr.ReasonConfigInvalid, "Invalid tool call budget")
+	}
 	if !modelIDPattern.MatchString(cfg.Model) {
 		return domerr.InvalidArgument(domerr.ReasonInvalidModel, "Invalid or unavailable model")
 	}
@@ -163,6 +169,12 @@ func clearField(cfg *Configuration, field string) {
 	switch field {
 	case FieldSystemPrompt:
 		cfg.SystemPrompt = ""
+	case FieldProvider:
+		cfg.Provider = ""
+	case FieldDisableSandbox:
+		cfg.DisableSandbox = false
+	case FieldMaxToolCalls:
+		cfg.MaxToolCalls = nil
 	case FieldModel:
 		cfg.Model = ""
 	case FieldMaxSteps:
@@ -194,6 +206,12 @@ func copyField(dst *Configuration, src Configuration, field string) {
 	switch field {
 	case FieldSystemPrompt:
 		dst.SystemPrompt = src.SystemPrompt
+	case FieldProvider:
+		dst.Provider = src.Provider
+	case FieldDisableSandbox:
+		dst.DisableSandbox = src.DisableSandbox
+	case FieldMaxToolCalls:
+		dst.MaxToolCalls = cloneIntPtr(src.MaxToolCalls)
 	case FieldModel:
 		dst.Model = src.Model
 	case FieldMaxSteps:
@@ -214,7 +232,7 @@ func copyField(dst *Configuration, src Configuration, field string) {
 	case FieldTopP:
 		dst.TopP = cloneFloat64Ptr(src.TopP)
 	case FieldSeed:
-		dst.Seed = cloneInt32Ptr(src.Seed)
+		dst.Seed = cloneIntPtr(src.Seed)
 	case FieldMaxCompletionTokens:
 		dst.MaxCompletionTokens = src.MaxCompletionTokens
 	case FieldFrequencyPenalty:
@@ -233,7 +251,7 @@ func copyField(dst *Configuration, src Configuration, field string) {
 // Optional float pointers compare equal when both are nil, numerically equal, or both NaN.
 func EqualConfig(a, b Configuration) bool {
 	if a.SystemPrompt != b.SystemPrompt ||
-		a.Model != b.Model ||
+		a.Model != b.Model || a.Provider != b.Provider || a.DisableSandbox != b.DisableSandbox || !intPtrEqual(a.MaxToolCalls, b.MaxToolCalls) ||
 		a.MaxSteps != b.MaxSteps ||
 		a.TimeoutSeconds != b.TimeoutSeconds ||
 		a.MaxCompletionTokens != b.MaxCompletionTokens ||
@@ -243,7 +261,7 @@ func EqualConfig(a, b Configuration) bool {
 	}
 	if !floatPtrEqual(a.Temperature, b.Temperature) ||
 		!floatPtrEqual(a.TopP, b.TopP) ||
-		!int32PtrEqual(a.Seed, b.Seed) ||
+		!intPtrEqual(a.Seed, b.Seed) ||
 		!floatPtrEqual(a.FrequencyPenalty, b.FrequencyPenalty) ||
 		!floatPtrEqual(a.PresencePenalty, b.PresencePenalty) {
 		return false
@@ -269,7 +287,7 @@ func floatPtrEqual(a, b *float64) bool {
 	return math.IsNaN(*a) && math.IsNaN(*b)
 }
 
-func int32PtrEqual(a, b *int32) bool {
+func intPtrEqual[T int32 | uint32](a, b *T) bool {
 	if a == nil || b == nil {
 		return a == b
 	}

@@ -5,6 +5,6 @@ sql:
     queries: sql
     gen:
       go:
-        package: db
-        out: internal/db
+        package: persistence
+        out: internal/data/persistence
         sql_package: pgx/v5

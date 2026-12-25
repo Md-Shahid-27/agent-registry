@@ -20,12 +20,15 @@ func MarshalConfig(cfg agent.Configuration) ([]byte, error) {
 		TimeoutSeconds:      cfg.TimeoutSeconds,
 		Temperature:         cloneFloat64Ptr(cfg.Temperature),
 		TopP:                cloneFloat64Ptr(cfg.TopP),
-		Seed:                cloneInt32Ptr(cfg.Seed),
+		Seed:                cloneIntPtr(cfg.Seed),
 		MaxCompletionTokens: cfg.MaxCompletionTokens,
 		FrequencyPenalty:    cloneFloat64Ptr(cfg.FrequencyPenalty),
 		PresencePenalty:     cloneFloat64Ptr(cfg.PresencePenalty),
 		MaxTaskChars:        cfg.MaxTaskChars,
 		ToolOutputChars:     cfg.ToolOutputChars,
+		Provider:            cfg.Provider,
+		DisableSandbox:      cfg.DisableSandbox,
+		MaxToolCalls:        cloneIntPtr(cfg.MaxToolCalls),
 	}
 	if len(cfg.Access) > 0 {
 		pb.Access = make([]*api.ToolAccess, len(cfg.Access))
@@ -63,12 +66,15 @@ func UnmarshalConfig(raw []byte) (agent.Configuration, error) {
 		TimeoutSeconds:      pb.TimeoutSeconds,
 		Temperature:         cloneFloat64Ptr(pb.Temperature),
 		TopP:                cloneFloat64Ptr(pb.TopP),
-		Seed:                cloneInt32Ptr(pb.Seed),
+		Seed:                cloneIntPtr(pb.Seed),
 		MaxCompletionTokens: pb.MaxCompletionTokens,
 		FrequencyPenalty:    cloneFloat64Ptr(pb.FrequencyPenalty),
 		PresencePenalty:     cloneFloat64Ptr(pb.PresencePenalty),
 		MaxTaskChars:        pb.MaxTaskChars,
 		ToolOutputChars:     pb.ToolOutputChars,
+		Provider:            pb.Provider,
+		DisableSandbox:      pb.DisableSandbox,
+		MaxToolCalls:        cloneIntPtr(pb.MaxToolCalls),
 	}
 	if len(pb.Access) > 0 {
 		cfg.Access = make([]agent.ToolAccess, 0, len(pb.Access))
@@ -118,7 +124,7 @@ func cloneFloat64Ptr(v *float64) *float64 {
 	return &cp
 }
 
-func cloneInt32Ptr(v *int32) *int32 {
+func cloneIntPtr[T int32 | uint32](v *T) *T {
 	if v == nil {
 		return nil
 	}

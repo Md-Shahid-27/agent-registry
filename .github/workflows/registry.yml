@@ -1,0 +1,35 @@
+name: Registry checks
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      database:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: registry_ci
+          POSTGRES_DB: registry_ci
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:registry_ci@127.0.0.1:5432/registry_ci?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: sqlc-dev/setup-sqlc@v4
+        with:
+          sqlc-version: '1.29.0'
+      - run: sqlc diff && sqlc vet
+      - run: make build vet
+      - run: go test -race -count=1 ./...
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt grpcio-tools==1.86.1
+      - run: make generate-python && git diff --exit-code -- registry_api
+      - run: python -m unittest -v tests.test_registry

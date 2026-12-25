@@ -34,7 +34,8 @@ class RegistryTests(unittest.TestCase):
 
         sql(f"CREATE SCHEMA {self.schema};")
         self.addCleanup(sql, f"DROP SCHEMA {self.schema} CASCADE;")
-        sql(f"SET search_path = {self.schema};" + Path("migrations/001_registry.sql").read_text())
+        for script in sorted(Path("migrations").glob("*.sql")):
+            sql(f"SET search_path = {self.schema};" + script.read_text())
         self.launch()
 
     def launch(self):
@@ -103,6 +104,28 @@ class RegistryTests(unittest.TestCase):
         active = self.stub.ResolveAgent(api.ResolveRequest(system="billing"))
         self.assertEqual(active.version, 1)
         self.assertEqual(active.config, first.config)
+
+    def test_runtime_policy_roundtrip(self):
+        self.create()
+        policy = api.Configuration(provider="private", disable_sandbox=True, max_tool_calls=0)
+        self.stub.UpdateAgent(api.UpdateRequest(agent_id="ops", expected_version=1, config=policy))
+        saved = self.stub.GetAgent(api.VersionRequest(agent_id="ops", version=2)).config
+        self.assertTrue(saved.HasField("max_tool_calls"))
+        self.assertEqual(saved.max_tool_calls, 0)
+        self.assertTrue(saved.disable_sandbox)
+        self.assertEqual(saved.provider, "private")
+        for invalid in (api.Configuration(provider="https://invalid"), api.Configuration(max_tool_calls=101)):
+            self.assert_code(
+                grpc.StatusCode.INVALID_ARGUMENT, self.stub.UpdateAgent,
+                api.UpdateRequest(agent_id="ops", expected_version=2, config=invalid),
+            )
+        cleared = self.stub.UpdateAgent(
+            api.UpdateRequest(agent_id="ops", expected_version=2,
+                              fields=["provider", "disable_sandbox", "max_tool_calls"])
+        ).config
+        self.assertFalse(cleared.HasField("max_tool_calls"))
+        self.assertFalse(cleared.disable_sandbox)
+        self.assertEqual(cleared.provider, "")
 
     def test_duplicate_and_invalid(self):
         self.create()

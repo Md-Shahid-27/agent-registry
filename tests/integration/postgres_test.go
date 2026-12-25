@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Md-Shahid-27/agent-registry/migrations"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -71,21 +73,19 @@ func TestPostgresEndToEnd(t *testing.T) {
 		_, _ = adminPool.Exec(dropCtx, fmt.Sprintf("DROP SCHEMA IF EXISTS %s CASCADE", schema))
 	})
 
-	root := repoRoot(t)
-	for _, mig := range []string{"001_registry.sql", "002_registry_hardening.sql"} {
-		sqlBytes, err := os.ReadFile(filepath.Join(root, "migrations", mig))
-		if err != nil {
-			t.Fatalf("read migration %s: %v", mig, err)
-		}
-		stmt := fmt.Sprintf("SET search_path = %s;\n%s", schema, string(sqlBytes))
-		if _, err := adminPool.Exec(ctx, stmt); err != nil {
-			t.Fatalf("apply migration %s: %v", mig, err)
-		}
-	}
-
 	schemaURL, err := withSearchPath(baseURL, schema)
 	if err != nil {
 		t.Fatalf("build schema DSN: %v", err)
+	}
+
+	conn, err := pgx.Connect(ctx, schemaURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = migrations.Apply(ctx, conn)
+	_ = conn.Close(ctx)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	// Verify direct persistence.OpenPool + repository.NewPostgresRepository wiring.
@@ -98,6 +98,7 @@ func TestPostgresEndToEnd(t *testing.T) {
 		pool.Close()
 		t.Fatal("expected non-nil PostgresRepository")
 	}
+	t.Run("lifecycle storage", func(t *testing.T) { verifyLifecycleStorage(t, repo) })
 	pool.Close()
 
 	// Exercise full Kratos app lifecycle backed by PostgreSQL.

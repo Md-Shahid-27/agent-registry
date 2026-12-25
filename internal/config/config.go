@@ -39,6 +39,9 @@ type ServerConfig struct {
 	StopTimeout     time.Duration   `yaml:"stop_timeout"`
 	HTTP            TransportConfig `yaml:"http"`
 	GRPC            TransportConfig `yaml:"grpc"`
+	TLSCertFile     string          `yaml:"tls_cert_file"`
+	TLSKeyFile      string          `yaml:"tls_key_file"`
+	Tokens          Tokens          `yaml:"-" json:"-"`
 }
 
 // TransportConfig configures an optional TCP listener.
@@ -61,7 +64,8 @@ type StorageConfig struct {
 
 // CatalogConfig configures the allowed model catalog.
 type CatalogConfig struct {
-	Models []string `yaml:"models"`
+	AllowUnrestricted bool     `yaml:"allow_unrestricted"`
+	Models            []string `yaml:"models"`
 }
 
 // LogConfig configures structured logging.
@@ -123,6 +127,16 @@ func Load(path string) (Config, error) {
 
 	cfg.Catalog.Models = normalizeModels(cfg.Catalog.Models)
 	applyEnvOverrides(&cfg)
+	if raw, ok := os.LookupEnv("REGISTRY_ALLOW_UNRESTRICTED_MODELS"); ok {
+		switch raw {
+		case "true":
+			cfg.Catalog.AllowUnrestricted = true
+		case "false":
+			cfg.Catalog.AllowUnrestricted = false
+		default:
+			return Config{}, errors.New("REGISTRY_ALLOW_UNRESTRICTED_MODELS must be true or false")
+		}
+	}
 	cfg.Storage.Driver = strings.ToLower(strings.TrimSpace(cfg.Storage.Driver))
 	cfg.Log.Level = strings.ToLower(strings.TrimSpace(cfg.Log.Level))
 	cfg.Log.Format = strings.ToLower(strings.TrimSpace(cfg.Log.Format))
@@ -164,6 +178,13 @@ func applyEnvOverrides(cfg *Config) {
 	if raw, ok := os.LookupEnv("AGENT_MODELS"); ok {
 		cfg.Catalog.Models = ParseModelList(raw)
 	}
+	cfg.Server.Tokens = Tokens{Read: os.Getenv("REGISTRY_READ_TOKEN"), Admin: os.Getenv("REGISTRY_ADMIN_TOKEN")}
+	if v := os.Getenv("REGISTRY_TLS_CERT_FILE"); v != "" {
+		cfg.Server.TLSCertFile = v
+	}
+	if v := os.Getenv("REGISTRY_TLS_KEY_FILE"); v != "" {
+		cfg.Server.TLSKeyFile = v
+	}
 	if v := os.Getenv("REGISTRY_HTTP_ADDR"); v != "" {
 		cfg.Server.HTTP.Addr = v
 		cfg.Server.HTTP.Enabled = true
@@ -203,6 +224,10 @@ func (c Config) Validate() error {
 		if err := validateAddr("server.grpc.addr", c.Server.GRPC.Addr); err != nil {
 			return err
 		}
+	}
+
+	if err := c.Server.validateNetwork(); err != nil {
+		return err
 	}
 
 	switch c.Storage.Driver {
