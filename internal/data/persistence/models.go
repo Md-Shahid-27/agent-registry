@@ -4,9 +4,24 @@
 
 package persistence
 
+import (
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
 type AgentHead struct {
 	AgentID       string
 	LatestVersion int64
+	Archived      bool
+}
+
+type RegistryAudit struct {
+	ID         int64
+	AgentID    string
+	Version    int64
+	Action     string
+	SystemName string
+	Actor      string
+	CreatedAt  pgtype.Timestamptz
 }
 
 type Revision struct {

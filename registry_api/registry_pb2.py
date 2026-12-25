@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1bregistry_api/registry.proto\x12\tagents.v1\"+\n\nToolAccess\x12\x0e\n\x06server\x18\x01 \x01(\t\x12\r\n\x05tools\x18\x02 \x03(\t\"\xa8\x03\n\rConfiguration\x12\x15\n\rsystem_prompt\x18\x01 \x01(\t\x12\r\n\x05model\x18\x02 \x01(\t\x12\x11\n\tmax_steps\x18\x03 \x01(\r\x12\x17\n\x0ftimeout_seconds\x18\x04 \x01(\r\x12%\n\x06\x61\x63\x63\x65ss\x18\x05 \x03(\x0b\x32\x15.agents.v1.ToolAccess\x12\x18\n\x0btemperature\x18\x06 \x01(\x01H\x00\x88\x01\x01\x12\x12\n\x05top_p\x18\x07 \x01(\x01H\x01\x88\x01\x01\x12\x11\n\x04seed\x18\x08 \x01(\x05H\x02\x88\x01\x01\x12\x1d\n\x15max_completion_tokens\x18\t \x01(\r\x12\x1e\n\x11\x66requency_penalty\x18\n \x01(\x01H\x03\x88\x01\x01\x12\x1d\n\x10presence_penalty\x18\x0b \x01(\x01H\x04\x88\x01\x01\x12\x16\n\x0emax_task_chars\x18\x0c \x01(\r\x12\x19\n\x11tool_output_chars\x18\r \x01(\rB\x0e\n\x0c_temperatureB\x08\n\x06_top_pB\x07\n\x05_seedB\x14\n\x12_frequency_penaltyB\x13\n\x11_presence_penalty\"K\n\rCreateRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12(\n\x06\x63onfig\x18\x02 \x01(\x0b\x32\x18.agents.v1.Configuration\"d\n\x0c\x44raftRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x18\n\x10\x65xpected_version\x18\x02 \x01(\r\x12(\n\x06\x63onfig\x18\x03 \x01(\x0b\x32\x18.agents.v1.Configuration\"3\n\x0eVersionRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\r\".\n\x0bListRequest\x12\x10\n\x08\x61\x66ter_id\x18\x01 \x01(\t\x12\r\n\x05limit\x18\x02 \x01(\r\"0\n\tAgentList\x12#\n\x06\x61gents\x18\x01 \x03(\x0b\x32\x13.agents.v1.Revision\">\n\tSelection\x12\x0e\n\x06system\x18\x01 \x01(\t\x12\x10\n\x08\x61gent_id\x18\x02 \x01(\t\x12\x0f\n\x07version\x18\x03 \x01(\r\"S\n\x0eResolveRequest\x12\x12\n\x08\x61gent_id\x18\x01 \x01(\tH\x00\x12\x10\n\x06system\x18\x02 \x01(\tH\x00\x12\x0f\n\x07version\x18\x03 \x01(\rB\n\n\x08selector\"\xb8\x01\n\x08Revision\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\r\x12*\n\x06status\x18\x03 \x01(\x0e\x32\x1a.agents.v1.Revision.Status\x12(\n\x06\x63onfig\x18\x04 \x01(\x0b\x32\x18.agents.v1.Configuration\"3\n\x06Status\x12\x0f\n\x0bUNSPECIFIED\x10\x00\x12\t\n\x05\x44RAFT\x10\x01\x12\r\n\tPUBLISHED\x10\x02\"u\n\rUpdateRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x18\n\x10\x65xpected_version\x18\x02 \x01(\r\x12(\n\x06\x63onfig\x18\x03 \x01(\x0b\x32\x18.agents.v1.Configuration\x12\x0e\n\x06\x66ields\x18\x04 \x03(\t\"I\n\x0eHistoryRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x16\n\x0e\x62\x65\x66ore_version\x18\x02 \x01(\r\x12\r\n\x05limit\x18\x03 \x01(\r\"T\n\x0eRestoreRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x18\n\x10\x65xpected_version\x18\x02 \x01(\r\x12\x16\n\x0esource_version\x18\x03 \x01(\r\"\x0c\n\nModelQuery\"\x1b\n\tModelList\x12\x0e\n\x06models\x18\x01 \x03(\t2\xb8\x05\n\rAgentRegistry\x12<\n\x0b\x43reateAgent\x12\x18.agents.v1.CreateRequest\x1a\x13.agents.v1.Revision\x12:\n\nDraftAgent\x12\x17.agents.v1.DraftRequest\x1a\x13.agents.v1.Revision\x12<\n\x0bUpdateAgent\x12\x18.agents.v1.UpdateRequest\x1a\x13.agents.v1.Revision\x12?\n\x0cListVersions\x12\x19.agents.v1.HistoryRequest\x1a\x14.agents.v1.AgentList\x12@\n\x0eRestoreVersion\x12\x19.agents.v1.RestoreRequest\x1a\x13.agents.v1.Revision\x12\x39\n\nListModels\x12\x15.agents.v1.ModelQuery\x1a\x14.agents.v1.ModelList\x12>\n\x0cPublishAgent\x12\x19.agents.v1.VersionRequest\x1a\x13.agents.v1.Revision\x12:\n\x08GetAgent\x12\x19.agents.v1.VersionRequest\x1a\x13.agents.v1.Revision\x12:\n\nListAgents\x12\x16.agents.v1.ListRequest\x1a\x14.agents.v1.AgentList\x12\x39\n\x0cSelectConfig\x12\x14.agents.v1.Selection\x1a\x13.agents.v1.Revision\x12>\n\x0cResolveAgent\x12\x19.agents.v1.ResolveRequest\x1a\x13.agents.v1.Revisionb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1bregistry_api/registry.proto\x12\tagents.v1\"+\n\nToolAccess\x12\x0e\n\x06server\x18\x01 \x01(\t\x12\r\n\x05tools\x18\x02 \x03(\t\"\x83\x04\n\rConfiguration\x12\x15\n\rsystem_prompt\x18\x01 \x01(\t\x12\r\n\x05model\x18\x02 \x01(\t\x12\x11\n\tmax_steps\x18\x03 \x01(\r\x12\x17\n\x0ftimeout_seconds\x18\x04 \x01(\r\x12%\n\x06\x61\x63\x63\x65ss\x18\x05 \x03(\x0b\x32\x15.agents.v1.ToolAccess\x12\x18\n\x0btemperature\x18\x06 \x01(\x01H\x00\x88\x01\x01\x12\x12\n\x05top_p\x18\x07 \x01(\x01H\x01\x88\x01\x01\x12\x11\n\x04seed\x18\x08 \x01(\x05H\x02\x88\x01\x01\x12\x1d\n\x15max_completion_tokens\x18\t \x01(\r\x12\x1e\n\x11\x66requency_penalty\x18\n \x01(\x01H\x03\x88\x01\x01\x12\x1d\n\x10presence_penalty\x18\x0b \x01(\x01H\x04\x88\x01\x01\x12\x16\n\x0emax_task_chars\x18\x0c \x01(\r\x12\x19\n\x11tool_output_chars\x18\r \x01(\r\x12\x10\n\x08provider\x18\x0e \x01(\t\x12\x17\n\x0f\x64isable_sandbox\x18\x0f \x01(\x08\x12\x1b\n\x0emax_tool_calls\x18\x10 \x01(\rH\x05\x88\x01\x01\x42\x0e\n\x0c_temperatureB\x08\n\x06_top_pB\x07\n\x05_seedB\x14\n\x12_frequency_penaltyB\x13\n\x11_presence_penaltyB\x11\n\x0f_max_tool_calls\"K\n\rCreateRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12(\n\x06\x63onfig\x18\x02 \x01(\x0b\x32\x18.agents.v1.Configuration\"d\n\x0c\x44raftRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x18\n\x10\x65xpected_version\x18\x02 \x01(\r\x12(\n\x06\x63onfig\x18\x03 \x01(\x0b\x32\x18.agents.v1.Configuration\"3\n\x0eVersionRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\r\".\n\x0bListRequest\x12\x10\n\x08\x61\x66ter_id\x18\x01 \x01(\t\x12\r\n\x05limit\x18\x02 \x01(\r\"0\n\tAgentList\x12#\n\x06\x61gents\x18\x01 \x03(\x0b\x32\x13.agents.v1.Revision\">\n\tSelection\x12\x0e\n\x06system\x18\x01 \x01(\t\x12\x10\n\x08\x61gent_id\x18\x02 \x01(\t\x12\x0f\n\x07version\x18\x03 \x01(\r\"S\n\x0eResolveRequest\x12\x12\n\x08\x61gent_id\x18\x01 \x01(\tH\x00\x12\x10\n\x06system\x18\x02 \x01(\tH\x00\x12\x0f\n\x07version\x18\x03 \x01(\rB\n\n\x08selector\"\xb8\x01\n\x08Revision\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x0f\n\x07version\x18\x02 \x01(\r\x12*\n\x06status\x18\x03 \x01(\x0e\x32\x1a.agents.v1.Revision.Status\x12(\n\x06\x63onfig\x18\x04 \x01(\x0b\x32\x18.agents.v1.Configuration\"3\n\x06Status\x12\x0f\n\x0bUNSPECIFIED\x10\x00\x12\t\n\x05\x44RAFT\x10\x01\x12\r\n\tPUBLISHED\x10\x02\"u\n\rUpdateRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x18\n\x10\x65xpected_version\x18\x02 \x01(\r\x12(\n\x06\x63onfig\x18\x03 \x01(\x0b\x32\x18.agents.v1.Configuration\x12\x0e\n\x06\x66ields\x18\x04 \x03(\t\"I\n\x0eHistoryRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x16\n\x0e\x62\x65\x66ore_version\x18\x02 \x01(\r\x12\r\n\x05limit\x18\x03 \x01(\r\"T\n\x0eRestoreRequest\x12\x10\n\x08\x61gent_id\x18\x01 \x01(\t\x12\x18\n\x10\x65xpected_version\x18\x02 \x01(\r\x12\x16\n\x0esource_version\x18\x03 \x01(\r\"\x0c\n\nModelQuery\"\x1b\n\tModelList\x12\x0e\n\x06models\x18\x01 \x03(\t2\xb8\x05\n\rAgentRegistry\x12<\n\x0b\x43reateAgent\x12\x18.agents.v1.CreateRequest\x1a\x13.agents.v1.Revision\x12:\n\nDraftAgent\x12\x17.agents.v1.DraftRequest\x1a\x13.agents.v1.Revision\x12<\n\x0bUpdateAgent\x12\x18.agents.v1.UpdateRequest\x1a\x13.agents.v1.Revision\x12?\n\x0cListVersions\x12\x19.agents.v1.HistoryRequest\x1a\x14.agents.v1.AgentList\x12@\n\x0eRestoreVersion\x12\x19.agents.v1.RestoreRequest\x1a\x13.agents.v1.Revision\x12\x39\n\nListModels\x12\x15.agents.v1.ModelQuery\x1a\x14.agents.v1.ModelList\x12>\n\x0cPublishAgent\x12\x19.agents.v1.VersionRequest\x1a\x13.agents.v1.Revision\x12:\n\x08GetAgent\x12\x19.agents.v1.VersionRequest\x1a\x13.agents.v1.Revision\x12:\n\nListAgents\x12\x16.agents.v1.ListRequest\x1a\x14.agents.v1.AgentList\x12\x39\n\x0cSelectConfig\x12\x14.agents.v1.Selection\x1a\x13.agents.v1.Revision\x12>\n\x0cResolveAgent\x12\x19.agents.v1.ResolveRequest\x1a\x13.agents.v1.Revisionb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -34,35 +34,35 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_TOOLACCESS']._serialized_start=42
   _globals['_TOOLACCESS']._serialized_end=85
   _globals['_CONFIGURATION']._serialized_start=88
-  _globals['_CONFIGURATION']._serialized_end=512
-  _globals['_CREATEREQUEST']._serialized_start=514
-  _globals['_CREATEREQUEST']._serialized_end=589
-  _globals['_DRAFTREQUEST']._serialized_start=591
-  _globals['_DRAFTREQUEST']._serialized_end=691
-  _globals['_VERSIONREQUEST']._serialized_start=693
-  _globals['_VERSIONREQUEST']._serialized_end=744
-  _globals['_LISTREQUEST']._serialized_start=746
-  _globals['_LISTREQUEST']._serialized_end=792
-  _globals['_AGENTLIST']._serialized_start=794
-  _globals['_AGENTLIST']._serialized_end=842
-  _globals['_SELECTION']._serialized_start=844
-  _globals['_SELECTION']._serialized_end=906
-  _globals['_RESOLVEREQUEST']._serialized_start=908
-  _globals['_RESOLVEREQUEST']._serialized_end=991
-  _globals['_REVISION']._serialized_start=994
-  _globals['_REVISION']._serialized_end=1178
-  _globals['_REVISION_STATUS']._serialized_start=1127
-  _globals['_REVISION_STATUS']._serialized_end=1178
-  _globals['_UPDATEREQUEST']._serialized_start=1180
-  _globals['_UPDATEREQUEST']._serialized_end=1297
-  _globals['_HISTORYREQUEST']._serialized_start=1299
-  _globals['_HISTORYREQUEST']._serialized_end=1372
-  _globals['_RESTOREREQUEST']._serialized_start=1374
-  _globals['_RESTOREREQUEST']._serialized_end=1458
-  _globals['_MODELQUERY']._serialized_start=1460
-  _globals['_MODELQUERY']._serialized_end=1472
-  _globals['_MODELLIST']._serialized_start=1474
-  _globals['_MODELLIST']._serialized_end=1501
-  _globals['_AGENTREGISTRY']._serialized_start=1504
-  _globals['_AGENTREGISTRY']._serialized_end=2200
+  _globals['_CONFIGURATION']._serialized_end=603
+  _globals['_CREATEREQUEST']._serialized_start=605
+  _globals['_CREATEREQUEST']._serialized_end=680
+  _globals['_DRAFTREQUEST']._serialized_start=682
+  _globals['_DRAFTREQUEST']._serialized_end=782
+  _globals['_VERSIONREQUEST']._serialized_start=784
+  _globals['_VERSIONREQUEST']._serialized_end=835
+  _globals['_LISTREQUEST']._serialized_start=837
+  _globals['_LISTREQUEST']._serialized_end=883
+  _globals['_AGENTLIST']._serialized_start=885
+  _globals['_AGENTLIST']._serialized_end=933
+  _globals['_SELECTION']._serialized_start=935
+  _globals['_SELECTION']._serialized_end=997
+  _globals['_RESOLVEREQUEST']._serialized_start=999
+  _globals['_RESOLVEREQUEST']._serialized_end=1082
+  _globals['_REVISION']._serialized_start=1085
+  _globals['_REVISION']._serialized_end=1269
+  _globals['_REVISION_STATUS']._serialized_start=1218
+  _globals['_REVISION_STATUS']._serialized_end=1269
+  _globals['_UPDATEREQUEST']._serialized_start=1271
+  _globals['_UPDATEREQUEST']._serialized_end=1388
+  _globals['_HISTORYREQUEST']._serialized_start=1390
+  _globals['_HISTORYREQUEST']._serialized_end=1463
+  _globals['_RESTOREREQUEST']._serialized_start=1465
+  _globals['_RESTOREREQUEST']._serialized_end=1549
+  _globals['_MODELQUERY']._serialized_start=1551
+  _globals['_MODELQUERY']._serialized_end=1563
+  _globals['_MODELLIST']._serialized_start=1565
+  _globals['_MODELLIST']._serialized_end=1592
+  _globals['_AGENTREGISTRY']._serialized_start=1595
+  _globals['_AGENTREGISTRY']._serialized_end=2291
 # @@protoc_insertion_point(module_scope)

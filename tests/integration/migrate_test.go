@@ -56,7 +56,7 @@ func TestMigrationHistory(t *testing.T) {
 				}
 			}
 			var ok bool
-			if err := conn.QueryRow(ctx, `SELECT count(*)>=2 AND to_regclass('selections_agent_version_idx') IS NOT NULL FROM registry_migrations`).Scan(&ok); err != nil || !ok {
+			if err := conn.QueryRow(ctx, `SELECT count(*)>=3 AND to_regclass('registry_audit') IS NOT NULL AND to_regclass('selections_agent_version_idx') IS NOT NULL FROM registry_migrations`).Scan(&ok); err != nil || !ok {
 				t.Fatalf("missing migrations: %v", err)
 			}
 			if scenario == "legacy" {

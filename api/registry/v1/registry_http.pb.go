@@ -19,38 +19,50 @@ var _ = binding.EncodeURL
 
 const _ = http.SupportPackageIsVersion1
 
+const OperationAgentRegistryArchiveAgent = "/agents.registry.v1.AgentRegistry/ArchiveAgent"
 const OperationAgentRegistryCloneAgent = "/agents.registry.v1.AgentRegistry/CloneAgent"
 const OperationAgentRegistryCompareVersions = "/agents.registry.v1.AgentRegistry/CompareVersions"
 const OperationAgentRegistryCreateAgent = "/agents.registry.v1.AgentRegistry/CreateAgent"
 const OperationAgentRegistryDraftAgent = "/agents.registry.v1.AgentRegistry/DraftAgent"
 const OperationAgentRegistryGetAgent = "/agents.registry.v1.AgentRegistry/GetAgent"
+const OperationAgentRegistryGetLifecycle = "/agents.registry.v1.AgentRegistry/GetLifecycle"
 const OperationAgentRegistryListAgents = "/agents.registry.v1.AgentRegistry/ListAgents"
+const OperationAgentRegistryListAudit = "/agents.registry.v1.AgentRegistry/ListAudit"
 const OperationAgentRegistryListModels = "/agents.registry.v1.AgentRegistry/ListModels"
 const OperationAgentRegistryListVersions = "/agents.registry.v1.AgentRegistry/ListVersions"
 const OperationAgentRegistryPublishAgent = "/agents.registry.v1.AgentRegistry/PublishAgent"
 const OperationAgentRegistryResolveAgent = "/agents.registry.v1.AgentRegistry/ResolveAgent"
 const OperationAgentRegistryRestoreVersion = "/agents.registry.v1.AgentRegistry/RestoreVersion"
 const OperationAgentRegistrySelectConfig = "/agents.registry.v1.AgentRegistry/SelectConfig"
+const OperationAgentRegistryUnarchiveAgent = "/agents.registry.v1.AgentRegistry/UnarchiveAgent"
 const OperationAgentRegistryUpdateAgent = "/agents.registry.v1.AgentRegistry/UpdateAgent"
 
 type AgentRegistryHTTPServer interface {
+	ArchiveAgent(context.Context, *ArchiveRequest) (*LifecycleState, error)
 	CloneAgent(context.Context, *CloneRequest) (*Revision, error)
 	CompareVersions(context.Context, *CompareRequest) (*ConfigDiff, error)
 	CreateAgent(context.Context, *CreateRequest) (*Revision, error)
 	DraftAgent(context.Context, *DraftRequest) (*Revision, error)
 	GetAgent(context.Context, *VersionRequest) (*Revision, error)
+	GetLifecycle(context.Context, *AgentKey) (*LifecycleState, error)
 	ListAgents(context.Context, *ListRequest) (*AgentList, error)
+	ListAudit(context.Context, *AuditRequest) (*AuditPage, error)
 	ListModels(context.Context, *ModelQuery) (*ModelList, error)
 	ListVersions(context.Context, *HistoryRequest) (*AgentList, error)
 	PublishAgent(context.Context, *VersionRequest) (*Revision, error)
 	ResolveAgent(context.Context, *ResolveRequest) (*Revision, error)
 	RestoreVersion(context.Context, *RestoreRequest) (*Revision, error)
 	SelectConfig(context.Context, *Selection) (*Revision, error)
+	UnarchiveAgent(context.Context, *ArchiveRequest) (*LifecycleState, error)
 	UpdateAgent(context.Context, *UpdateRequest) (*Revision, error)
 }
 
 func RegisterAgentRegistryHTTPServer(s *http.Server, srv AgentRegistryHTTPServer) {
 	r := s.Route("/")
+	r.POST("/v1/agents/{agent_id}:archive", _AgentRegistry_ArchiveAgent0_HTTP_Handler(srv))
+	r.POST("/v1/agents/{agent_id}:unarchive", _AgentRegistry_UnarchiveAgent0_HTTP_Handler(srv))
+	r.GET("/v1/agents/{agent_id}/lifecycle", _AgentRegistry_GetLifecycle0_HTTP_Handler(srv))
+	r.GET("/v1/agents/{agent_id}/audit", _AgentRegistry_ListAudit0_HTTP_Handler(srv))
 	r.POST("/v1/agents", _AgentRegistry_CreateAgent0_HTTP_Handler(srv))
 	r.POST("/v1/agents/{agent_id}/versions/{source_version}:clone", _AgentRegistry_CloneAgent0_HTTP_Handler(srv))
 	r.GET("/v1/agents/{agent_id}/compare", _AgentRegistry_CompareVersions0_HTTP_Handler(srv))
@@ -65,6 +77,100 @@ func RegisterAgentRegistryHTTPServer(s *http.Server, srv AgentRegistryHTTPServer
 	r.GET("/v1/models", _AgentRegistry_ListModels0_HTTP_Handler(srv))
 	r.PUT("/v1/systems/{system}/selection", _AgentRegistry_SelectConfig0_HTTP_Handler(srv))
 	r.GET("/v1/resolve", _AgentRegistry_ResolveAgent0_HTTP_Handler(srv))
+}
+
+func _AgentRegistry_ArchiveAgent0_HTTP_Handler(srv AgentRegistryHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ArchiveRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAgentRegistryArchiveAgent)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ArchiveAgent(ctx, req.(*ArchiveRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*LifecycleState)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AgentRegistry_UnarchiveAgent0_HTTP_Handler(srv AgentRegistryHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in ArchiveRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAgentRegistryUnarchiveAgent)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.UnarchiveAgent(ctx, req.(*ArchiveRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*LifecycleState)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AgentRegistry_GetLifecycle0_HTTP_Handler(srv AgentRegistryHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in AgentKey
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAgentRegistryGetLifecycle)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.GetLifecycle(ctx, req.(*AgentKey))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*LifecycleState)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AgentRegistry_ListAudit0_HTTP_Handler(srv AgentRegistryHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in AuditRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAgentRegistryListAudit)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.ListAudit(ctx, req.(*AuditRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*AuditPage)
+		return ctx.Result(200, reply)
+	}
 }
 
 func _AgentRegistry_CreateAgent0_HTTP_Handler(srv AgentRegistryHTTPServer) func(ctx http.Context) error {
@@ -385,18 +491,22 @@ func _AgentRegistry_ResolveAgent0_HTTP_Handler(srv AgentRegistryHTTPServer) func
 }
 
 type AgentRegistryHTTPClient interface {
+	ArchiveAgent(ctx context.Context, req *ArchiveRequest, opts ...http.CallOption) (rsp *LifecycleState, err error)
 	CloneAgent(ctx context.Context, req *CloneRequest, opts ...http.CallOption) (rsp *Revision, err error)
 	CompareVersions(ctx context.Context, req *CompareRequest, opts ...http.CallOption) (rsp *ConfigDiff, err error)
 	CreateAgent(ctx context.Context, req *CreateRequest, opts ...http.CallOption) (rsp *Revision, err error)
 	DraftAgent(ctx context.Context, req *DraftRequest, opts ...http.CallOption) (rsp *Revision, err error)
 	GetAgent(ctx context.Context, req *VersionRequest, opts ...http.CallOption) (rsp *Revision, err error)
+	GetLifecycle(ctx context.Context, req *AgentKey, opts ...http.CallOption) (rsp *LifecycleState, err error)
 	ListAgents(ctx context.Context, req *ListRequest, opts ...http.CallOption) (rsp *AgentList, err error)
+	ListAudit(ctx context.Context, req *AuditRequest, opts ...http.CallOption) (rsp *AuditPage, err error)
 	ListModels(ctx context.Context, req *ModelQuery, opts ...http.CallOption) (rsp *ModelList, err error)
 	ListVersions(ctx context.Context, req *HistoryRequest, opts ...http.CallOption) (rsp *AgentList, err error)
 	PublishAgent(ctx context.Context, req *VersionRequest, opts ...http.CallOption) (rsp *Revision, err error)
 	ResolveAgent(ctx context.Context, req *ResolveRequest, opts ...http.CallOption) (rsp *Revision, err error)
 	RestoreVersion(ctx context.Context, req *RestoreRequest, opts ...http.CallOption) (rsp *Revision, err error)
 	SelectConfig(ctx context.Context, req *Selection, opts ...http.CallOption) (rsp *Revision, err error)
+	UnarchiveAgent(ctx context.Context, req *ArchiveRequest, opts ...http.CallOption) (rsp *LifecycleState, err error)
 	UpdateAgent(ctx context.Context, req *UpdateRequest, opts ...http.CallOption) (rsp *Revision, err error)
 }
 
@@ -406,6 +516,19 @@ type AgentRegistryHTTPClientImpl struct {
 
 func NewAgentRegistryHTTPClient(client *http.Client) AgentRegistryHTTPClient {
 	return &AgentRegistryHTTPClientImpl{client}
+}
+
+func (c *AgentRegistryHTTPClientImpl) ArchiveAgent(ctx context.Context, in *ArchiveRequest, opts ...http.CallOption) (*LifecycleState, error) {
+	var out LifecycleState
+	pattern := "/v1/agents/{agent_id}:archive"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAgentRegistryArchiveAgent))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 func (c *AgentRegistryHTTPClientImpl) CloneAgent(ctx context.Context, in *CloneRequest, opts ...http.CallOption) (*Revision, error) {
@@ -473,11 +596,37 @@ func (c *AgentRegistryHTTPClientImpl) GetAgent(ctx context.Context, in *VersionR
 	return &out, nil
 }
 
+func (c *AgentRegistryHTTPClientImpl) GetLifecycle(ctx context.Context, in *AgentKey, opts ...http.CallOption) (*LifecycleState, error) {
+	var out LifecycleState
+	pattern := "/v1/agents/{agent_id}/lifecycle"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationAgentRegistryGetLifecycle))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (c *AgentRegistryHTTPClientImpl) ListAgents(ctx context.Context, in *ListRequest, opts ...http.CallOption) (*AgentList, error) {
 	var out AgentList
 	pattern := "/v1/agents"
 	path := binding.EncodeURL(pattern, in, true)
 	opts = append(opts, http.Operation(OperationAgentRegistryListAgents))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AgentRegistryHTTPClientImpl) ListAudit(ctx context.Context, in *AuditRequest, opts ...http.CallOption) (*AuditPage, error) {
+	var out AuditPage
+	pattern := "/v1/agents/{agent_id}/audit"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationAgentRegistryListAudit))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
 	if err != nil {
@@ -558,6 +707,19 @@ func (c *AgentRegistryHTTPClientImpl) SelectConfig(ctx context.Context, in *Sele
 	opts = append(opts, http.Operation(OperationAgentRegistrySelectConfig))
 	opts = append(opts, http.PathTemplate(pattern))
 	err := c.cc.Invoke(ctx, "PUT", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AgentRegistryHTTPClientImpl) UnarchiveAgent(ctx context.Context, in *ArchiveRequest, opts ...http.CallOption) (*LifecycleState, error) {
+	var out LifecycleState
+	pattern := "/v1/agents/{agent_id}:unarchive"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAgentRegistryUnarchiveAgent))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
 	if err != nil {
 		return nil, err
 	}

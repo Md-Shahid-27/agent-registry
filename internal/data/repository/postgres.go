@@ -125,6 +125,9 @@ func (tx *postgresTx) InsertDraft(ctx context.Context, agentID string, version u
 	if err != nil {
 		return nil, mapPGError(err)
 	}
+	if err := addAudit(ctx, tx.q, agentID, version, draftAction(version), ""); err != nil {
+		return nil, err
+	}
 	return toDomainRevision(row)
 }
 
@@ -135,6 +138,9 @@ func (tx *postgresTx) Publish(ctx context.Context, agentID string, version uint3
 	})
 	if err != nil {
 		return nil, mapPGError(err)
+	}
+	if err := addAudit(ctx, tx.q, agentID, version, "publish", ""); err != nil {
+		return nil, err
 	}
 	return toDomainRevision(row)
 }
@@ -148,11 +154,18 @@ func (tx *postgresTx) FindPublished(ctx context.Context, agentID string, version
 }
 
 func (tx *postgresTx) Pin(ctx context.Context, system string, agentID string, version uint32) error {
-	return mapPGError(tx.q.Pin(ctx, persistence.PinParams{
+	// Serialize selection with archiving even after FindPublished succeeds.
+	if _, err := tx.LockHead(ctx, agentID); err != nil {
+		return err
+	}
+	if err := tx.q.Pin(ctx, persistence.PinParams{
 		System:  system,
 		AgentID: agentID,
 		Version: int64(version),
-	}))
+	}); err != nil {
+		return mapPGError(err)
+	}
+	return addAudit(ctx, tx.q, agentID, version, "select", system)
 }
 
 func (tx *postgresTx) ResolveSystem(ctx context.Context, system string) (*agent.Revision, error) {

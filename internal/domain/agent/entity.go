@@ -68,6 +68,9 @@ const (
 	FieldFrequencyPenalty    = "frequency_penalty"
 	FieldPresencePenalty     = "presence_penalty"
 	FieldMaxTaskChars        = "max_task_chars"
+	FieldProvider            = "provider"
+	FieldDisableSandbox      = "disable_sandbox"
+	FieldMaxToolCalls        = "max_tool_calls"
 	FieldToolOutputChars     = "tool_output_chars"
 )
 
@@ -94,7 +97,7 @@ func (a ToolAccess) Clone() ToolAccess {
 	return out
 }
 
-// Configuration contains all 13 fields of agents.v1.Configuration using pure Go types.
+// Configuration contains the fields of agents.v1.Configuration using pure Go types.
 type Configuration struct {
 	SystemPrompt        string
 	Model               string
@@ -109,6 +112,9 @@ type Configuration struct {
 	PresencePenalty     *float64
 	MaxTaskChars        uint32
 	ToolOutputChars     uint32
+	Provider            string
+	DisableSandbox      bool
+	MaxToolCalls        *uint32
 }
 
 // Clone returns a deep copy of Configuration so mutations never alias pointers or slices.
@@ -120,12 +126,15 @@ func (c Configuration) Clone() Configuration {
 		TimeoutSeconds:      c.TimeoutSeconds,
 		Temperature:         cloneFloat64Ptr(c.Temperature),
 		TopP:                cloneFloat64Ptr(c.TopP),
-		Seed:                cloneInt32Ptr(c.Seed),
+		Seed:                cloneIntPtr(c.Seed),
 		MaxCompletionTokens: c.MaxCompletionTokens,
 		FrequencyPenalty:    cloneFloat64Ptr(c.FrequencyPenalty),
 		PresencePenalty:     cloneFloat64Ptr(c.PresencePenalty),
 		MaxTaskChars:        c.MaxTaskChars,
 		ToolOutputChars:     c.ToolOutputChars,
+		Provider:            c.Provider,
+		DisableSandbox:      c.DisableSandbox,
+		MaxToolCalls:        cloneIntPtr(c.MaxToolCalls),
 	}
 	if len(c.Access) > 0 {
 		out.Access = make([]ToolAccess, len(c.Access))
@@ -179,7 +188,10 @@ func IsKnownField(name string) bool {
 		FieldFrequencyPenalty,
 		FieldPresencePenalty,
 		FieldMaxTaskChars,
-		FieldToolOutputChars:
+		FieldToolOutputChars,
+		FieldProvider,
+		FieldDisableSandbox,
+		FieldMaxToolCalls:
 		return true
 	default:
 		return false
@@ -229,7 +241,7 @@ func cloneFloat64Ptr(v *float64) *float64 {
 	return &cp
 }
 
-func cloneInt32Ptr(v *int32) *int32 {
+func cloneIntPtr[T int32 | uint32](v *T) *T {
 	if v == nil {
 		return nil
 	}

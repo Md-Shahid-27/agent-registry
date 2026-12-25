@@ -4,6 +4,8 @@ Agent Registry by Shahid and Suresh — refactored into a modular **Go + Kratos 
 
 See [docs/architecture/overview.md](docs/architecture/overview.md) and [docs/refactor/MASTER_TRACKER.md](docs/refactor/MASTER_TRACKER.md) for architecture details, ADRs, and refactoring checkpoints.
 
+See [agent lifecycle and execution policy](docs/lifecycle.md) for the migration order, archive and audit APIs, named provider profiles, tool budgets and metrics.
+
 ## Quick Start (Go + Kratos)
 
 Build the binaries (`bin/migrate`, `bin/registry`, `bin/server`, `bin/registryctl`):
@@ -103,6 +105,7 @@ make generate
 ```
 
 Requires `protoc` (`v29+`), `protoc-gen-go`, `protoc-gen-go-grpc`, `protoc-gen-go-http`, and `protoc-gen-go-errors` on `PATH` along with `sqlc` v1.29.0.
+For the shared Python runtime contract, install `grpcio-tools==1.86.1` in a development environment and run `make generate-python`. Keep the agent-service copy of `registry_api/registry.proto` and its Python bindings in sync when releasing changes.
 
 ## Migrating from Legacy SQLite
 

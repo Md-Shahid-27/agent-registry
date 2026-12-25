@@ -137,6 +137,9 @@ type Configuration struct {
 	PresencePenalty     *float64               `protobuf:"fixed64,11,opt,name=presence_penalty,json=presencePenalty,proto3,oneof" json:"presence_penalty,omitempty"`
 	MaxTaskChars        uint32                 `protobuf:"varint,12,opt,name=max_task_chars,json=maxTaskChars,proto3" json:"max_task_chars,omitempty"`
 	ToolOutputChars     uint32                 `protobuf:"varint,13,opt,name=tool_output_chars,json=toolOutputChars,proto3" json:"tool_output_chars,omitempty"`
+	Provider            string                 `protobuf:"bytes,14,opt,name=provider,proto3" json:"provider,omitempty"`                                      // Trusted deployment profile. Empty selects the default.
+	DisableSandbox      bool                   `protobuf:"varint,15,opt,name=disable_sandbox,json=disableSandbox,proto3" json:"disable_sandbox,omitempty"`   // Exclude sandbox-capable MCP servers.
+	MaxToolCalls        *uint32                `protobuf:"varint,16,opt,name=max_tool_calls,json=maxToolCalls,proto3,oneof" json:"max_tool_calls,omitempty"` // Zero denies all tool calls.
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -258,6 +261,27 @@ func (x *Configuration) GetMaxTaskChars() uint32 {
 func (x *Configuration) GetToolOutputChars() uint32 {
 	if x != nil {
 		return x.ToolOutputChars
+	}
+	return 0
+}
+
+func (x *Configuration) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *Configuration) GetDisableSandbox() bool {
+	if x != nil {
+		return x.DisableSandbox
+	}
+	return false
+}
+
+func (x *Configuration) GetMaxToolCalls() uint32 {
+	if x != nil && x.MaxToolCalls != nil {
+		return *x.MaxToolCalls
 	}
 	return 0
 }
@@ -1016,7 +1040,7 @@ const file_registry_api_registry_proto_rawDesc = "" +
 	"\n" +
 	"ToolAccess\x12\x16\n" +
 	"\x06server\x18\x01 \x01(\tR\x06server\x12\x14\n" +
-	"\x05tools\x18\x02 \x03(\tR\x05tools\"\xcf\x04\n" +
+	"\x05tools\x18\x02 \x03(\tR\x05tools\"\xd2\x05\n" +
 	"\rConfiguration\x12#\n" +
 	"\rsystem_prompt\x18\x01 \x01(\tR\fsystemPrompt\x12\x14\n" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x1b\n" +
@@ -1031,12 +1055,16 @@ const file_registry_api_registry_proto_rawDesc = "" +
 	" \x01(\x01H\x03R\x10frequencyPenalty\x88\x01\x01\x12.\n" +
 	"\x10presence_penalty\x18\v \x01(\x01H\x04R\x0fpresencePenalty\x88\x01\x01\x12$\n" +
 	"\x0emax_task_chars\x18\f \x01(\rR\fmaxTaskChars\x12*\n" +
-	"\x11tool_output_chars\x18\r \x01(\rR\x0ftoolOutputCharsB\x0e\n" +
+	"\x11tool_output_chars\x18\r \x01(\rR\x0ftoolOutputChars\x12\x1a\n" +
+	"\bprovider\x18\x0e \x01(\tR\bprovider\x12'\n" +
+	"\x0fdisable_sandbox\x18\x0f \x01(\bR\x0edisableSandbox\x12)\n" +
+	"\x0emax_tool_calls\x18\x10 \x01(\rH\x05R\fmaxToolCalls\x88\x01\x01B\x0e\n" +
 	"\f_temperatureB\b\n" +
 	"\x06_top_pB\a\n" +
 	"\x05_seedB\x14\n" +
 	"\x12_frequency_penaltyB\x13\n" +
-	"\x11_presence_penalty\"\\\n" +
+	"\x11_presence_penaltyB\x11\n" +
+	"\x0f_max_tool_calls\"\\\n" +
 	"\rCreateRequest\x12\x19\n" +
 	"\bagent_id\x18\x01 \x01(\tR\aagentId\x120\n" +
 	"\x06config\x18\x02 \x01(\v2\x18.agents.v1.ConfigurationR\x06config\"\x86\x01\n" +

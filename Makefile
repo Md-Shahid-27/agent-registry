@@ -29,3 +29,8 @@ migrate:
 
 clean:
 	rm -rf bin/
+
+.PHONY: generate-python
+PYTHON ?= python3
+generate-python:
+	$(PYTHON) -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. registry_api/registry.proto

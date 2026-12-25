@@ -13,6 +13,7 @@ import (
 
 	apiv1 "github.com/Md-Shahid-27/agent-registry/api/registry/v1"
 	"github.com/Md-Shahid-27/agent-registry/internal/config"
+	domreg "github.com/Md-Shahid-27/agent-registry/internal/domain/registry"
 	api "github.com/Md-Shahid-27/agent-registry/registry_api"
 )
 
@@ -49,6 +50,9 @@ func (a networkAuth) httpFilter(next http.Handler) http.Handler {
 		}
 		switch a.authorize(r.Header.Values("Authorization"), r.Method == http.MethodGet) {
 		case codes.OK:
+			if r.Method != http.MethodGet {
+				r = r.WithContext(domreg.WithActor(r.Context(), "admin"))
+			}
 			next.ServeHTTP(w, r)
 		case codes.PermissionDenied:
 			writeJSON(w, http.StatusForbidden, map[string]string{"reason": "PERMISSION_DENIED"})
@@ -63,7 +67,7 @@ func (a networkAuth) httpFilter(next http.Handler) http.Handler {
 // New methods and Kratos diagnostic services default to administrator access.
 func readRPC(method string) bool {
 	switch method {
-	case apiv1.AgentRegistry_CompareVersions_FullMethodName,
+	case apiv1.AgentRegistry_GetLifecycle_FullMethodName, apiv1.AgentRegistry_ListAudit_FullMethodName, apiv1.AgentRegistry_CompareVersions_FullMethodName,
 		api.AgentRegistry_GetAgent_FullMethodName, apiv1.AgentRegistry_GetAgent_FullMethodName,
 		api.AgentRegistry_ListAgents_FullMethodName, apiv1.AgentRegistry_ListAgents_FullMethodName,
 		api.AgentRegistry_ListVersions_FullMethodName, apiv1.AgentRegistry_ListVersions_FullMethodName,
@@ -83,6 +87,9 @@ func (a networkAuth) checkRPC(ctx context.Context, method string) error {
 func (a networkAuth) unary(ctx context.Context, req any, info *grpc.UnaryServerInfo, next grpc.UnaryHandler) (any, error) {
 	if err := a.checkRPC(ctx, info.FullMethod); err != nil {
 		return nil, err
+	}
+	if !readRPC(info.FullMethod) {
+		ctx = domreg.WithActor(ctx, "admin")
 	}
 	return next(ctx, req)
 }

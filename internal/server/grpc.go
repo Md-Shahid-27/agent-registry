@@ -29,8 +29,9 @@ func NewGRPCServer(
 	compatSvc *compat.Service,
 	v1Svc *v1transport.Service,
 	logger log.Logger,
+	metrics *middleware.Metrics,
 ) *kgrpc.Server {
-	opts := baseGRPCOptions(cfg, logger)
+	opts := baseGRPCOptions(cfg, logger, metrics)
 	opts = append(opts, kgrpc.Listener(listener))
 	if listener.Addr().Network() == "unix" {
 		// Kratos cannot infer an endpoint from a Unix socket path.
@@ -45,10 +46,10 @@ func NewGRPCServer(
 	return buildGRPCServer(opts, compatSvc, v1Svc)
 }
 
-func baseGRPCOptions(cfg config.ServerConfig, logger log.Logger) []kgrpc.ServerOption {
+func baseGRPCOptions(cfg config.ServerConfig, logger log.Logger, metrics *middleware.Metrics) []kgrpc.ServerOption {
 	opts := []kgrpc.ServerOption{
 		kgrpc.Timeout(0), // Enforced by middleware.Timeout so shorter caller deadlines survive cleanly.
-		kgrpc.Middleware(middleware.Chain(logger, cfg.RPCTimeout)...),
+		kgrpc.Middleware(metrics.Chain(logger, cfg.RPCTimeout)...),
 	}
 	if cfg.MaxRecvMsgBytes > 0 {
 		opts = append(opts, kgrpc.Options(stdgrpc.MaxRecvMsgSize(cfg.MaxRecvMsgBytes)))

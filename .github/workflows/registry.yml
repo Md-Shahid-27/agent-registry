@@ -30,5 +30,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements.txt grpcio-tools==1.86.1
+      - run: make generate-python && git diff --exit-code -- registry_api
       - run: python -m unittest -v tests.test_registry

@@ -16,6 +16,7 @@ import (
 	"github.com/Md-Shahid-27/agent-registry/internal/data/persistence"
 	"github.com/Md-Shahid-27/agent-registry/internal/data/repository"
 	domreg "github.com/Md-Shahid-27/agent-registry/internal/domain/registry"
+	"github.com/Md-Shahid-27/agent-registry/internal/middleware"
 	"github.com/Md-Shahid-27/agent-registry/internal/server"
 	registrysvc "github.com/Md-Shahid-27/agent-registry/internal/service/registry"
 	"github.com/Md-Shahid-27/agent-registry/internal/transport/compat"
@@ -154,7 +155,8 @@ func Build(ctx context.Context, cfg config.Config, version string) (*App, error)
 		return nil, err
 	}
 
-	unixGRPC := server.NewGRPCServer(cfg.Server, unixLis, nil, compatSvc, v1Svc, klogger)
+	metrics := new(middleware.Metrics)
+	unixGRPC := server.NewGRPCServer(cfg.Server, unixLis, nil, compatSvc, v1Svc, klogger, metrics)
 	servers := []transport.Server{unixGRPC}
 
 	if cfg.Server.GRPC.Enabled {
@@ -164,11 +166,11 @@ func Build(ctx context.Context, cfg config.Config, version string) (*App, error)
 			runCleanups()
 			return nil, fmt.Errorf("listen tcp grpc %s: %w", cfg.Server.GRPC.Addr, err)
 		}
-		servers = append(servers, server.NewGRPCServer(cfg.Server, tcpLis, networkTLS, compatSvc, v1Svc, klogger))
+		servers = append(servers, server.NewGRPCServer(cfg.Server, tcpLis, networkTLS, compatSvc, v1Svc, klogger, metrics))
 	}
 
 	if cfg.Server.HTTP.Enabled {
-		httpSrv := server.NewHTTPServer(cfg.Server, networkTLS, v1Svc, svc.Ready, klogger)
+		httpSrv := server.NewHTTPServer(cfg.Server, networkTLS, v1Svc, svc.Ready, klogger, metrics)
 		servers = append(servers, httpSrv)
 	}
 

@@ -4,6 +4,7 @@ package middleware
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"io"
 	stdlog "log"
@@ -15,6 +16,7 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	"github.com/go-kratos/kratos/v2/middleware"
 	"github.com/go-kratos/kratos/v2/transport"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 )
 
@@ -86,6 +88,11 @@ func Logging(logger log.Logger) middleware.Middleware {
 				"reason", reason,
 			}
 
+			if ids := metadata.ValueFromIncomingContext(ctx, "x-job-id"); len(ids) == 1 && len(ids[0]) == 32 {
+				if _, err := hex.DecodeString(ids[0]); err == nil {
+					kv = append(kv, "job_id", ids[0])
+				}
+			}
 			l := helper.WithContext(ctx)
 			if err != nil {
 				l.Warnw(kv...)

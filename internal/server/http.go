@@ -25,6 +25,7 @@ func NewHTTPServer(
 	v1Svc *v1transport.Service,
 	readyFn func(context.Context) error,
 	logger log.Logger,
+	metrics *middleware.Metrics,
 ) *khttp.Server {
 	maxBody := cfg.MaxRecvMsgBytes
 	if maxBody <= 0 {
@@ -35,7 +36,7 @@ func NewHTTPServer(
 	opts := []khttp.ServerOption{
 		khttp.Address(cfg.HTTP.Addr),
 		khttp.Timeout(cfg.RPCTimeout),
-		khttp.Middleware(middleware.Chain(logger, cfg.RPCTimeout)...),
+		khttp.Middleware(metrics.Chain(logger, cfg.RPCTimeout)...),
 		khttp.Filter(auth.httpFilter, maxBodySizeFilter(int64(maxBody))),
 	}
 
@@ -47,6 +48,7 @@ func NewHTTPServer(
 		apiv1.RegisterAgentRegistryHTTPServer(srv, v1Svc)
 	}
 
+	srv.HandleFunc("/metrics", metrics.ServeHTTP)
 	srv.HandleFunc("/healthz", handleHealthz)
 	srv.HandleFunc("/readyz", handleReadyz(readyFn))
 

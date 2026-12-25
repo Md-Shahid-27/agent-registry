@@ -26,6 +26,7 @@ import (
 	"github.com/Md-Shahid-27/agent-registry/internal/domain/agent"
 	domerr "github.com/Md-Shahid-27/agent-registry/internal/domain/errors"
 	domreg "github.com/Md-Shahid-27/agent-registry/internal/domain/registry"
+	"github.com/Md-Shahid-27/agent-registry/internal/middleware"
 	registrysvc "github.com/Md-Shahid-27/agent-registry/internal/service/registry"
 	"github.com/Md-Shahid-27/agent-registry/internal/transport/compat"
 	"github.com/Md-Shahid-27/agent-registry/internal/transport/socket"
@@ -274,7 +275,8 @@ func TestServersEndToEnd(t *testing.T) {
 	cfg.HTTP.Addr = "127.0.0.1:0"
 	cfg.RPCTimeout = 2 * time.Second
 
-	grpcSrv := NewGRPCServer(cfg, unixLn, nil, compatSvc, v1Svc, logger)
+	metrics := new(middleware.Metrics)
+	grpcSrv := NewGRPCServer(cfg, unixLn, nil, compatSvc, v1Svc, logger, metrics)
 
 	var ready atomic.Bool
 	ready.Store(true)
@@ -283,7 +285,7 @@ func TestServersEndToEnd(t *testing.T) {
 			return errors.New("db down")
 		}
 		return nil
-	}, logger)
+	}, logger, metrics)
 
 	// Resolve HTTP listener endpoint BEFORE spawning Start to avoid racing Kratos's lazy listenAndEndpoint.
 	ep, err := httpSrv.Endpoint()

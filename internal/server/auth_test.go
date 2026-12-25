@@ -17,6 +17,7 @@ import (
 
 	apiv1 "github.com/Md-Shahid-27/agent-registry/api/registry/v1"
 	"github.com/Md-Shahid-27/agent-registry/internal/config"
+	"github.com/Md-Shahid-27/agent-registry/internal/middleware"
 	registrysvc "github.com/Md-Shahid-27/agent-registry/internal/service/registry"
 	v1transport "github.com/Md-Shahid-27/agent-registry/internal/transport/v1"
 )
@@ -37,8 +38,9 @@ func TestNetworkTLS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rpc := NewGRPCServer(cfg, ln, fixture.TLS, nil, v1, testLogger())
-	web := NewHTTPServer(cfg, fixture.TLS, v1, nil, testLogger())
+	metrics := new(middleware.Metrics)
+	rpc := NewGRPCServer(cfg, ln, fixture.TLS, nil, v1, testLogger(), metrics)
+	web := NewHTTPServer(cfg, fixture.TLS, v1, nil, testLogger(), metrics)
 	ep, err := web.Endpoint()
 	if err != nil {
 		t.Fatal(err)

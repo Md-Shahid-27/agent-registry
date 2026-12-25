@@ -8,6 +8,19 @@ option go_package = "github.com/Md-Shahid-27/agent-registry/api/registry/v1;v1";
 
 // AgentRegistry exposes Kratos HTTP and gRPC endpoints mirroring agents.v1.AgentRegistry.
 service AgentRegistry {
+  rpc ArchiveAgent(ArchiveRequest) returns (LifecycleState) {
+    option (google.api.http) = { post: "/v1/agents/{agent_id}:archive" body: "*" };
+  }
+  rpc UnarchiveAgent(ArchiveRequest) returns (LifecycleState) {
+    option (google.api.http) = { post: "/v1/agents/{agent_id}:unarchive" body: "*" };
+  }
+  rpc GetLifecycle(AgentKey) returns (LifecycleState) {
+    option (google.api.http) = { get: "/v1/agents/{agent_id}/lifecycle" };
+  }
+  rpc ListAudit(AuditRequest) returns (AuditPage) {
+    option (google.api.http) = { get: "/v1/agents/{agent_id}/audit" };
+  }
+
   rpc CreateAgent(CreateRequest) returns (Revision) {
     option (google.api.http) = {
       post: "/v1/agents"
@@ -116,6 +129,9 @@ message Configuration {
   optional double presence_penalty = 11;
   uint32 max_task_chars = 12;
   uint32 tool_output_chars = 13;
+  string provider = 14; // Trusted deployment profile. Empty selects the default.
+  bool disable_sandbox = 15; // Exclude sandbox-capable MCP servers.
+  optional uint32 max_tool_calls = 16; // Zero denies all tool calls.
 }
 
 message CreateRequest {
@@ -210,3 +226,18 @@ message ModelQuery {}
 message ModelList {
   repeated string models = 1;
 }
+
+message AgentKey { string agent_id = 1; }
+message ArchiveRequest { string agent_id = 1; uint32 expected_version = 2; }
+message LifecycleState { string agent_id = 1; bool archived = 2; }
+message AuditRequest { string agent_id = 1; int64 before_id = 2; uint32 limit = 3; }
+message AuditEvent {
+  int64 id = 1;
+  string agent_id = 2;
+  uint32 version = 3;
+  string action = 4;
+  string system = 5;
+  string actor = 6;
+  string created_at = 7; // RFC 3339 UTC
+}
+message AuditPage { repeated AuditEvent events = 1; }

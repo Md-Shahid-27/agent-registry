@@ -8,7 +8,7 @@ Configure either or both of `REGISTRY_HTTP_ADDR` and `REGISTRY_GRPC_ADDR`. Setti
 
 | Variable | Permissions |
 | --- | --- |
-| `REGISTRY_READ_TOKEN` | Read agents (including drafts, prompts and tool grants), models and version history, compare versions and resolve published configurations |
+| `REGISTRY_READ_TOKEN` | Read agents (including drafts, prompts and tool grants), models and version history, compare versions, read audit and lifecycle state, resolve published configurations and scrape metrics |
 | `REGISTRY_ADMIN_TOKEN` | All reads and writes, including publication and system selection, plus gRPC diagnostics |
 
 Both tokens must be distinct when set. Use independent, randomly generated secrets of 32–256 URL-unreserved characters (letters, digits, period, underscore, hyphen or tilde). Keep secrets in a secret manager. Tokens authorize access across all agents and systems in this registry.
