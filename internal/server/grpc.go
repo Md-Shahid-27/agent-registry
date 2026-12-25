@@ -3,6 +3,7 @@
 package server
 
 import (
+	"crypto/tls"
 	"net"
 	"net/url"
 
@@ -24,37 +25,22 @@ import (
 func NewGRPCServer(
 	cfg config.ServerConfig,
 	listener net.Listener,
+	networkTLS *tls.Config,
 	compatSvc *compat.Service,
 	v1Svc *v1transport.Service,
 	logger log.Logger,
 ) *kgrpc.Server {
 	opts := baseGRPCOptions(cfg, logger)
-	if listener != nil {
-		opts = append(opts, kgrpc.Listener(listener))
-		// Kratos's default host.Extract fails on Unix socket addresses (no TCP port).
-		// Setting Endpoint explicitly prevents Start/Endpoint from failing.
-		if listener.Addr() != nil && listener.Addr().Network() == "unix" {
-			opts = append(opts, kgrpc.Endpoint(&url.URL{
-				Scheme: "unix",
-				Path:   listener.Addr().String(),
-			}))
+	opts = append(opts, kgrpc.Listener(listener))
+	if listener.Addr().Network() == "unix" {
+		// Kratos cannot infer an endpoint from a Unix socket path.
+		opts = append(opts, kgrpc.Endpoint(&url.URL{Scheme: "unix", Path: listener.Addr().String()}))
+	} else {
+		auth := networkAuth{tokens: cfg.Tokens}
+		opts = append(opts, kgrpc.UnaryInterceptor(auth.unary), kgrpc.StreamInterceptor(auth.stream))
+		if networkTLS != nil {
+			opts = append(opts, kgrpc.TLSConfig(networkTLS.Clone()))
 		}
-	}
-	return buildGRPCServer(opts, compatSvc, v1Svc)
-}
-
-// NewGRPCServerOnAddr constructs a Kratos gRPC server bound to TCP addr serving
-// both agents.v1.AgentRegistry and agents.registry.v1.AgentRegistry.
-func NewGRPCServerOnAddr(
-	cfg config.ServerConfig,
-	addr string,
-	compatSvc *compat.Service,
-	v1Svc *v1transport.Service,
-	logger log.Logger,
-) *kgrpc.Server {
-	opts := baseGRPCOptions(cfg, logger)
-	if addr != "" {
-		opts = append(opts, kgrpc.Address(addr))
 	}
 	return buildGRPCServer(opts, compatSvc, v1Svc)
 }

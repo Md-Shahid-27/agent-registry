@@ -269,15 +269,16 @@ func TestServersEndToEnd(t *testing.T) {
 	}
 
 	cfg := config.Default().Server
+	cfg.Tokens.Admin = "test-admin-token-0123456789abcdef"
 	cfg.HTTP.Enabled = true
 	cfg.HTTP.Addr = "127.0.0.1:0"
 	cfg.RPCTimeout = 2 * time.Second
 
-	grpcSrv := NewGRPCServer(cfg, unixLn, compatSvc, v1Svc, logger)
+	grpcSrv := NewGRPCServer(cfg, unixLn, nil, compatSvc, v1Svc, logger)
 
 	var ready atomic.Bool
 	ready.Store(true)
-	httpSrv := NewHTTPServer(cfg, v1Svc, func(context.Context) error {
+	httpSrv := NewHTTPServer(cfg, nil, v1Svc, func(context.Context) error {
 		if !ready.Load() {
 			return errors.New("db down")
 		}
@@ -479,6 +480,7 @@ func assertHTTPStatus(t *testing.T, method, url string, body []byte, want int) [
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	req.Header.Set("Authorization", "Bearer test-admin-token-0123456789abcdef")
 	resp, err := stdhttp.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("%s %s failed: %v", method, url, err)

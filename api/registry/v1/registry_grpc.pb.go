@@ -19,17 +19,19 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AgentRegistry_CreateAgent_FullMethodName    = "/agents.registry.v1.AgentRegistry/CreateAgent"
-	AgentRegistry_DraftAgent_FullMethodName     = "/agents.registry.v1.AgentRegistry/DraftAgent"
-	AgentRegistry_UpdateAgent_FullMethodName    = "/agents.registry.v1.AgentRegistry/UpdateAgent"
-	AgentRegistry_RestoreVersion_FullMethodName = "/agents.registry.v1.AgentRegistry/RestoreVersion"
-	AgentRegistry_PublishAgent_FullMethodName   = "/agents.registry.v1.AgentRegistry/PublishAgent"
-	AgentRegistry_GetAgent_FullMethodName       = "/agents.registry.v1.AgentRegistry/GetAgent"
-	AgentRegistry_ListAgents_FullMethodName     = "/agents.registry.v1.AgentRegistry/ListAgents"
-	AgentRegistry_ListVersions_FullMethodName   = "/agents.registry.v1.AgentRegistry/ListVersions"
-	AgentRegistry_ListModels_FullMethodName     = "/agents.registry.v1.AgentRegistry/ListModels"
-	AgentRegistry_SelectConfig_FullMethodName   = "/agents.registry.v1.AgentRegistry/SelectConfig"
-	AgentRegistry_ResolveAgent_FullMethodName   = "/agents.registry.v1.AgentRegistry/ResolveAgent"
+	AgentRegistry_CreateAgent_FullMethodName     = "/agents.registry.v1.AgentRegistry/CreateAgent"
+	AgentRegistry_CloneAgent_FullMethodName      = "/agents.registry.v1.AgentRegistry/CloneAgent"
+	AgentRegistry_CompareVersions_FullMethodName = "/agents.registry.v1.AgentRegistry/CompareVersions"
+	AgentRegistry_DraftAgent_FullMethodName      = "/agents.registry.v1.AgentRegistry/DraftAgent"
+	AgentRegistry_UpdateAgent_FullMethodName     = "/agents.registry.v1.AgentRegistry/UpdateAgent"
+	AgentRegistry_RestoreVersion_FullMethodName  = "/agents.registry.v1.AgentRegistry/RestoreVersion"
+	AgentRegistry_PublishAgent_FullMethodName    = "/agents.registry.v1.AgentRegistry/PublishAgent"
+	AgentRegistry_GetAgent_FullMethodName        = "/agents.registry.v1.AgentRegistry/GetAgent"
+	AgentRegistry_ListAgents_FullMethodName      = "/agents.registry.v1.AgentRegistry/ListAgents"
+	AgentRegistry_ListVersions_FullMethodName    = "/agents.registry.v1.AgentRegistry/ListVersions"
+	AgentRegistry_ListModels_FullMethodName      = "/agents.registry.v1.AgentRegistry/ListModels"
+	AgentRegistry_SelectConfig_FullMethodName    = "/agents.registry.v1.AgentRegistry/SelectConfig"
+	AgentRegistry_ResolveAgent_FullMethodName    = "/agents.registry.v1.AgentRegistry/ResolveAgent"
 )
 
 // AgentRegistryClient is the client API for AgentRegistry service.
@@ -39,6 +41,8 @@ const (
 // AgentRegistry exposes Kratos HTTP and gRPC endpoints mirroring agents.v1.AgentRegistry.
 type AgentRegistryClient interface {
 	CreateAgent(ctx context.Context, in *CreateRequest, opts ...grpc.CallOption) (*Revision, error)
+	CloneAgent(ctx context.Context, in *CloneRequest, opts ...grpc.CallOption) (*Revision, error)
+	CompareVersions(ctx context.Context, in *CompareRequest, opts ...grpc.CallOption) (*ConfigDiff, error)
 	DraftAgent(ctx context.Context, in *DraftRequest, opts ...grpc.CallOption) (*Revision, error)
 	UpdateAgent(ctx context.Context, in *UpdateRequest, opts ...grpc.CallOption) (*Revision, error)
 	RestoreVersion(ctx context.Context, in *RestoreRequest, opts ...grpc.CallOption) (*Revision, error)
@@ -63,6 +67,26 @@ func (c *agentRegistryClient) CreateAgent(ctx context.Context, in *CreateRequest
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Revision)
 	err := c.cc.Invoke(ctx, AgentRegistry_CreateAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentRegistryClient) CloneAgent(ctx context.Context, in *CloneRequest, opts ...grpc.CallOption) (*Revision, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Revision)
+	err := c.cc.Invoke(ctx, AgentRegistry_CloneAgent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *agentRegistryClient) CompareVersions(ctx context.Context, in *CompareRequest, opts ...grpc.CallOption) (*ConfigDiff, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfigDiff)
+	err := c.cc.Invoke(ctx, AgentRegistry_CompareVersions_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -176,6 +200,8 @@ func (c *agentRegistryClient) ResolveAgent(ctx context.Context, in *ResolveReque
 // AgentRegistry exposes Kratos HTTP and gRPC endpoints mirroring agents.v1.AgentRegistry.
 type AgentRegistryServer interface {
 	CreateAgent(context.Context, *CreateRequest) (*Revision, error)
+	CloneAgent(context.Context, *CloneRequest) (*Revision, error)
+	CompareVersions(context.Context, *CompareRequest) (*ConfigDiff, error)
 	DraftAgent(context.Context, *DraftRequest) (*Revision, error)
 	UpdateAgent(context.Context, *UpdateRequest) (*Revision, error)
 	RestoreVersion(context.Context, *RestoreRequest) (*Revision, error)
@@ -198,6 +224,12 @@ type UnimplementedAgentRegistryServer struct{}
 
 func (UnimplementedAgentRegistryServer) CreateAgent(context.Context, *CreateRequest) (*Revision, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateAgent not implemented")
+}
+func (UnimplementedAgentRegistryServer) CloneAgent(context.Context, *CloneRequest) (*Revision, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CloneAgent not implemented")
+}
+func (UnimplementedAgentRegistryServer) CompareVersions(context.Context, *CompareRequest) (*ConfigDiff, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CompareVersions not implemented")
 }
 func (UnimplementedAgentRegistryServer) DraftAgent(context.Context, *DraftRequest) (*Revision, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DraftAgent not implemented")
@@ -264,6 +296,42 @@ func _AgentRegistry_CreateAgent_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AgentRegistryServer).CreateAgent(ctx, req.(*CreateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentRegistry_CloneAgent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CloneRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentRegistryServer).CloneAgent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentRegistry_CloneAgent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentRegistryServer).CloneAgent(ctx, req.(*CloneRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AgentRegistry_CompareVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompareRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AgentRegistryServer).CompareVersions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AgentRegistry_CompareVersions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AgentRegistryServer).CompareVersions(ctx, req.(*CompareRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -458,6 +526,14 @@ var AgentRegistry_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateAgent",
 			Handler:    _AgentRegistry_CreateAgent_Handler,
+		},
+		{
+			MethodName: "CloneAgent",
+			Handler:    _AgentRegistry_CloneAgent_Handler,
+		},
+		{
+			MethodName: "CompareVersions",
+			Handler:    _AgentRegistry_CompareVersions_Handler,
 		},
 		{
 			MethodName: "DraftAgent",

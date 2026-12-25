@@ -6,7 +6,7 @@ See [docs/architecture/overview.md](docs/architecture/overview.md) and [docs/ref
 
 ## Quick Start (Go + Kratos)
 
-Build the binaries (`bin/registry`, `bin/server`, `bin/registryctl`):
+Build the binaries (`bin/migrate`, `bin/registry`, `bin/server`, `bin/registryctl`):
 
 ```sh
 make build
@@ -33,6 +33,8 @@ make migrate
 ./bin/registry
 ```
 
+`make migrate` runs the same embedded scripts as `bin/migrate`. PostgreSQL serializes migration runs and stores SHA-256 checksums in `registry_migrations`. Existing 001 installations are recognized by column layout and primary keys. Verify constraints and indexes before upgrading a manually modified database. Add new numbered SQL files instead of editing applied scripts.
+
 `bin/server` is maintained as a backward-compatible alias invoking the exact same Kratos composition root as `bin/registry`.
 
 ### Run Locally with In-Memory Storage (Development)
@@ -41,7 +43,8 @@ make migrate
 export REGISTRY_STORAGE_DRIVER=memory
 export AGENT_MODELS="example-model,second-model"
 export AGENT_REGISTRY_SOCKET="$PWD/run/agent-registry.sock"
-export REGISTRY_HTTP_ADDR="127.0.0.1:8080"   # optional Kratos HTTP API + /healthz + /readyz
+# Optional. Configure credentials first, as described in docs/network.md.
+# export REGISTRY_HTTP_ADDR="127.0.0.1:8080"   # optional Kratos HTTP API + /healthz + /readyz
 ./bin/registry
 ```
 
@@ -54,7 +57,8 @@ Defaults live in [configs/config.yaml](configs/config.yaml). Pass a custom YAML 
 | `DATABASE_URL` | PostgreSQL DSN (required when `storage.driver=postgres`) | `""` |
 | `REGISTRY_STORAGE_DRIVER` | `postgres` or `memory` | `postgres` |
 | `AGENT_REGISTRY_SOCKET` | Private Unix socket path (`0700` dir, `0600` socket) | `run/agent-registry.sock` |
-| `AGENT_MODELS` | Comma-separated allowed model IDs (empty allows valid model syntax) | `""` |
+| `AGENT_MODELS` | Comma-separated allowed model IDs (empty denies all models by default) | `""` |
+| `REGISTRY_ALLOW_UNRESTRICTED_MODELS` | Set to `true` to permit any valid model when the allowlist is empty | `false` |
 | `REGISTRY_HTTP_ADDR` | Enables Kratos HTTP server on address (e.g. `127.0.0.1:8080`) | disabled |
 | `REGISTRY_GRPC_ADDR` | Enables optional TCP gRPC listener | disabled |
 | `REGISTRY_LOG_LEVEL` | `debug`, `info`, `warn`, `error` | `info` |
@@ -65,6 +69,8 @@ Defaults live in [configs/config.yaml](configs/config.yaml). Pass a custom YAML 
 1. **Backward-compatible gRPC (`agents.v1.AgentRegistry`)** — defined in [registry_api/registry.proto](registry_api/registry.proto) and served on `AGENT_REGISTRY_SOCKET` for `agent-service` and `bin/registryctl`.
 2. **Kratos v1 gRPC & HTTP (`agents.registry.v1.AgentRegistry`)** — defined in [api/registry/v1/registry.proto](api/registry/v1/registry.proto) with RESTful HTTP transcoding and structured errors ([error_reason.proto](api/registry/v1/error_reason.proto)):
    - `POST /v1/agents` (`CreateAgent`)
+   - `POST /v1/agents/{agent_id}/versions/{source_version}:clone` creates a draft with `{"target_agent_id":"copy"}`. Add `"copy_access":true` to retain grants.
+   - `GET /v1/agents/{agent_id}/compare?from_version=1&to_version=2` returns changed configuration field names.
    - `POST /v1/agents/{agent_id}/drafts` (`DraftAgent`)
    - `PATCH /v1/agents/{agent_id}` (`UpdateAgent`)
    - `POST /v1/agents/{agent_id}/versions/{source_version}:restore` (`RestoreVersion`)
@@ -96,7 +102,7 @@ echo '{"system":"billing"}' | ./bin/registryctl ResolveAgent
 make generate
 ```
 
-Requires `protoc` (`v29+`), `protoc-gen-go`, `protoc-gen-go-grpc`, `protoc-gen-go-http`, and `protoc-gen-go-errors` on `PATH` (and optionally `sqlc` to regenerate from `sql/registry.sql`).
+Requires `protoc` (`v29+`), `protoc-gen-go`, `protoc-gen-go-grpc`, `protoc-gen-go-http`, and `protoc-gen-go-errors` on `PATH` along with `sqlc` v1.29.0.
 
 ## Migrating from Legacy SQLite
 
@@ -109,7 +115,7 @@ python3 scripts/import_sqlite.py path/to/agents.db
 
 ## Legacy Python Runtime
 
-The original Python/SQLite implementation under `registry/` and generated Python stubs under `registry_api/*_pb2*.py` are retained for compatibility with `mcp-service/tests/test_integration.py`, which invokes `python -m registry.server` and `python -m registry.cli`.
+The Go registry is the runtime for the cross-service integration test. Python stubs under `registry_api/` support existing clients. The original Python/SQLite server is retained for legacy use only.
 
 ```sh
 python3 -m venv .venv
@@ -122,5 +128,5 @@ export AGENT_REGISTRY_SOCKET="$PWD/run/agent-registry.sock"
 ## Security Notes
 
 - The local Unix socket assumes a single trusted OS identity (parent dir must be mode `0700`, non-symlink, owned by current UID; socket file is `0600`).
-- Before multi-user or network deployment, add authentication/authorization, mTLS for TCP gRPC, and restrict `http.enabled` to trusted ingress.
+- See [network access](docs/network.md) for read and admin roles, token configuration and TLS requirements.
 - Do not store secrets in system prompts or commit credentials in config files.

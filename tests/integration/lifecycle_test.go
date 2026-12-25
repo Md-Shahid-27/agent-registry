@@ -18,7 +18,10 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 
 	api "github.com/Md-Shahid-27/agent-registry/registry_api"
 )
@@ -56,7 +59,12 @@ func freeTCPAddr(t *testing.T) string {
 	return addr
 }
 
-func startBinary(t *testing.T, binPath, sockPath, httpAddr, models string) (*exec.Cmd, *bytes.Buffer) {
+const (
+	testReader = "test-reader-0123456789abcdef0123456789"
+	testAdmin  = "test-admin-0123456789abcdef0123456789"
+)
+
+func startBinary(t *testing.T, binPath, sockPath, httpAddr, grpcAddr, models string) (*exec.Cmd, *bytes.Buffer) {
 	t.Helper()
 	cmd := exec.Command(binPath)
 	env := []string{
@@ -70,6 +78,12 @@ func startBinary(t *testing.T, binPath, sockPath, httpAddr, models string) (*exe
 	}
 	if httpAddr != "" {
 		env = append(env, "REGISTRY_HTTP_ADDR="+httpAddr)
+	}
+	if grpcAddr != "" {
+		env = append(env, "REGISTRY_GRPC_ADDR="+grpcAddr)
+	}
+	if httpAddr != "" || grpcAddr != "" {
+		env = append(env, "REGISTRY_ADMIN_TOKEN="+testAdmin, "REGISTRY_READ_TOKEN="+testReader)
 	}
 	cmd.Env = env
 
@@ -173,7 +187,7 @@ func TestRegistryLifecycleAndCLI(t *testing.T) {
 
 	sockPath := filepath.Join(t.TempDir(), "sock", "registry.sock")
 	httpAddr := freeTCPAddr(t)
-	cmd, logs := startBinary(t, registryBin, sockPath, httpAddr, "other,example,example")
+	cmd, logs := startBinary(t, registryBin, sockPath, httpAddr, "", "other,example,example")
 
 	waitForSocket(t, sockPath, logs)
 	waitForHTTP(t, "http://"+httpAddr+"/healthz", logs)
@@ -299,7 +313,12 @@ func TestRegistryLifecycleAndCLI(t *testing.T) {
 	httpClient := &http.Client{Timeout: 3 * time.Second}
 	checkGET := func(path string) (int, []byte) {
 		t.Helper()
-		resp, err := httpClient.Get("http://" + httpAddr + path)
+		req, err := http.NewRequest(http.MethodGet, "http://"+httpAddr+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+testReader)
+		resp, err := httpClient.Do(req)
 		if err != nil {
 			t.Fatalf("GET %s: %v", path, err)
 		}
@@ -332,8 +351,34 @@ func TestRegistryLifecycleAndCLI(t *testing.T) {
 		t.Fatalf("GET /v1/resolve?system=billing: status=%d body=%s", code, body)
 	}
 
+	code, body = checkGET("/v1/agents/ops/compare?from_version=1&to_version=2")
+	if code != http.StatusOK || !bytes.Contains(body, []byte(`"temperature"`)) || !bytes.Contains(body, []byte(`"max_completion_tokens"`)) {
+		t.Fatalf("compare versions: status=%d body=%s", code, body)
+	}
+	clone, err := http.NewRequest(http.MethodPost, "http://"+httpAddr+"/v1/agents/ops/versions/1:clone", strings.NewReader(`{"target_agent_id":"copy"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	clone.Header.Set("Content-Type", "application/json")
+	clone.Header.Set("Authorization", "Bearer "+testAdmin)
+	response, err := httpClient.Do(clone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := io.ReadAll(response.Body)
+	_ = response.Body.Close()
+	if err != nil || response.StatusCode != http.StatusOK || !bytes.Contains(data, []byte(`"copy"`)) || !bytes.Contains(data, []byte(`"DRAFT"`)) || bytes.Contains(data, []byte("workspace")) {
+		t.Fatalf("clone: status=%d body=%s err=%v", response.StatusCode, data, err)
+	}
+
 	// Oversized HTTP body rejection (413 or 400)
-	resp, err := httpClient.Post("http://"+httpAddr+"/v1/agents", "application/json", bytes.NewReader(oversized))
+	req, err := http.NewRequest(http.MethodPost, "http://"+httpAddr+"/v1/agents", bytes.NewReader(oversized))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+testAdmin)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		t.Fatalf("POST oversized /v1/agents: %v", err)
 	}
@@ -357,7 +402,7 @@ func TestRegistryLifecycleAndCLI(t *testing.T) {
 func TestServerAliasServesResolveAgent(t *testing.T) {
 	serverBin := requireBinary(t, "server")
 	sockPath := filepath.Join(t.TempDir(), "sock", "server.sock")
-	cmd, logs := startBinary(t, serverBin, sockPath, "", "example")
+	cmd, logs := startBinary(t, serverBin, sockPath, "", "", "example")
 
 	client := waitForSocket(t, sockPath, logs)
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -391,5 +436,70 @@ func TestServerAliasServesResolveAgent(t *testing.T) {
 	}
 	if _, err := os.Stat(sockPath); !os.IsNotExist(err) {
 		t.Fatalf("expected socket %s to be removed after SIGTERM, stat err=%v", sockPath, err)
+	}
+}
+
+func TestNetworkPermissions(t *testing.T) {
+	sockPath := filepath.Join(t.TempDir(), "sock", "registry.sock")
+	httpAddr, grpcAddr := freeTCPAddr(t), freeTCPAddr(t)
+	for grpcAddr == httpAddr {
+		grpcAddr = freeTCPAddr(t)
+	}
+	_, logs := startBinary(t, requireBinary(t, "registry"), sockPath, httpAddr, grpcAddr, "example")
+	waitForSocket(t, sockPath, logs)
+	waitForHTTP(t, "http://"+httpAddr+"/healthz", logs)
+
+	client := &http.Client{Timeout: 2 * time.Second}
+	for _, tc := range []struct {
+		token  string
+		method string
+		want   int
+	}{
+		{"", http.MethodGet, http.StatusUnauthorized},
+		{"wrong", http.MethodGet, http.StatusUnauthorized},
+		{testReader, http.MethodGet, http.StatusOK},
+		{testReader, http.MethodPost, http.StatusForbidden},
+		{testAdmin, http.MethodPost, http.StatusOK},
+	} {
+		req, err := http.NewRequest(tc.method, "http://"+httpAddr+"/v1/agents", strings.NewReader(`{"agent_id":"web","config":{"model":"example","system_prompt":"hello"}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		if tc.token != "" {
+			req.Header.Set("Authorization", "Bearer "+tc.token)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != tc.want {
+			t.Fatalf("%s /v1/agents status = %d, want %d", tc.method, resp.StatusCode, tc.want)
+		}
+	}
+
+	conn, err := grpc.NewClient(grpcAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	rpc := api.NewAgentRegistryClient(conn)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if _, err := rpc.ListModels(ctx, &api.ModelQuery{}); status.Code(err) != codes.Unauthenticated {
+		t.Fatalf("unauthenticated read: %v", err)
+	}
+	reader := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+testReader)
+	if _, err := rpc.ListModels(reader, &api.ModelQuery{}); err != nil {
+		t.Fatalf("reader ListModels: %v", err)
+	}
+	publish := &api.VersionRequest{AgentId: "web", Version: 1}
+	if _, err := rpc.PublishAgent(reader, publish); status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("reader PublishAgent: %v", err)
+	}
+	admin := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+testAdmin)
+	if _, err := rpc.PublishAgent(admin, publish); err != nil {
+		t.Fatalf("admin PublishAgent: %v", err)
 	}
 }

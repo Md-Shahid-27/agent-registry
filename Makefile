@@ -4,14 +4,15 @@ PATH := $(HOME)/go/bin:$(PATH)
 export PATH
 
 build:
+	go build -trimpath -o bin/migrate ./cmd/migrate
 	go build -trimpath -o bin/registry ./cmd/registry
 	go build -trimpath -o bin/server ./cmd/server
 	go build -trimpath -o bin/registryctl ./cmd/registryctl
 
-test:
+test: build
 	go test ./...
 
-test-race:
+test-race: build
 	go test -race ./...
 
 vet:
@@ -24,9 +25,7 @@ generate:
 	./generate.sh
 
 migrate:
-	@test -n "$$DATABASE_URL" || (echo 'Set DATABASE_URL' >&2; exit 1)
-	@psql -d "$$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/001_registry.sql
-	@psql -d "$$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f migrations/002_registry_hardening.sql
+	go run ./cmd/migrate
 
 clean:
 	rm -rf bin/

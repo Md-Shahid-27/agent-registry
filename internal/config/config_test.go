@@ -110,6 +110,7 @@ log:
 	path := writeTempYAML(t, yamlContent)
 	t.Setenv("DATABASE_URL", "postgres://user:supersecret@localhost:5432/registry")
 	t.Setenv("AGENT_REGISTRY_SOCKET", "/tmp/env.sock")
+	t.Setenv("REGISTRY_READ_TOKEN", "test-read-token-0123456789abcdef")
 	t.Setenv("REGISTRY_HTTP_ADDR", "127.0.0.1:8888")
 	t.Setenv("REGISTRY_GRPC_ADDR", "127.0.0.1:9999")
 	t.Setenv("REGISTRY_LOG_LEVEL", "WARN")
@@ -380,6 +381,11 @@ func clearConfigEnv(t *testing.T) {
 		"REGISTRY_STORAGE_DRIVER",
 		"AGENT_REGISTRY_SOCKET",
 		"AGENT_MODELS",
+		"REGISTRY_ALLOW_UNRESTRICTED_MODELS",
+		"REGISTRY_READ_TOKEN",
+		"REGISTRY_ADMIN_TOKEN",
+		"REGISTRY_TLS_CERT_FILE",
+		"REGISTRY_TLS_KEY_FILE",
 		"REGISTRY_HTTP_ADDR",
 		"REGISTRY_GRPC_ADDR",
 		"REGISTRY_LOG_LEVEL",

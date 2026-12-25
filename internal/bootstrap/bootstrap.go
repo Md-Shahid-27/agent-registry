@@ -95,6 +95,10 @@ func Build(ctx context.Context, cfg config.Config, version string) (*App, error)
 		return nil, err
 	}
 
+	networkTLS, err := cfg.Server.NetworkTLS()
+	if err != nil {
+		return nil, err
+	}
 	slogger, klogger := NewLogger(cfg.Log)
 
 	var (
@@ -129,7 +133,7 @@ func Build(ctx context.Context, cfg config.Config, version string) (*App, error)
 		return nil, fmt.Errorf("unsupported storage driver: %q", cfg.Storage.Driver)
 	}
 
-	catalog := cache.NewModelCatalog(cfg.Catalog.Models)
+	catalog := cache.NewModelCatalog(cfg.Catalog.Models, cfg.Catalog.AllowUnrestricted)
 	svc, err := registrysvc.New(repo, catalog, registrysvc.WithLogger(slogger))
 	if err != nil {
 		runCleanups()
@@ -150,27 +154,21 @@ func Build(ctx context.Context, cfg config.Config, version string) (*App, error)
 		return nil, err
 	}
 
-	unixGRPC := server.NewGRPCServer(cfg.Server, unixLis, compatSvc, v1Svc, klogger)
+	unixGRPC := server.NewGRPCServer(cfg.Server, unixLis, nil, compatSvc, v1Svc, klogger)
 	servers := []transport.Server{unixGRPC}
 
 	if cfg.Server.GRPC.Enabled {
-		if isNonLoopback(cfg.Server.GRPC.Addr) {
-			slogger.Warn("TCP gRPC listener bound to non-loopback address without authentication or TLS", "addr", cfg.Server.GRPC.Addr)
-		}
 		tcpLis, err := net.Listen("tcp", cfg.Server.GRPC.Addr)
 		if err != nil {
 			_ = unixLis.Close()
 			runCleanups()
 			return nil, fmt.Errorf("listen tcp grpc %s: %w", cfg.Server.GRPC.Addr, err)
 		}
-		servers = append(servers, server.NewGRPCServer(cfg.Server, tcpLis, compatSvc, v1Svc, klogger))
+		servers = append(servers, server.NewGRPCServer(cfg.Server, tcpLis, networkTLS, compatSvc, v1Svc, klogger))
 	}
 
 	if cfg.Server.HTTP.Enabled {
-		if isNonLoopback(cfg.Server.HTTP.Addr) {
-			slogger.Warn("HTTP listener bound to non-loopback address without authentication or TLS", "addr", cfg.Server.HTTP.Addr)
-		}
-		httpSrv := server.NewHTTPServer(cfg.Server, v1Svc, svc.Ready, klogger)
+		httpSrv := server.NewHTTPServer(cfg.Server, networkTLS, v1Svc, svc.Ready, klogger)
 		servers = append(servers, httpSrv)
 	}
 
@@ -211,19 +209,4 @@ func Run(version string) error {
 	}
 	defer app.Close()
 	return app.Kratos.Run()
-}
-
-func isNonLoopback(addr string) bool {
-	host, _, err := net.SplitHostPort(addr)
-	if err != nil {
-		return true
-	}
-	if host == "" || host == "0.0.0.0" || host == "::" {
-		return true
-	}
-	if strings.EqualFold(host, "localhost") {
-		return false
-	}
-	ip := net.ParseIP(host)
-	return ip == nil || !ip.IsLoopback()
 }

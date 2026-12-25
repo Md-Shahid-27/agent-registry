@@ -15,6 +15,19 @@ service AgentRegistry {
     };
   }
 
+  rpc CloneAgent(CloneRequest) returns (Revision) {
+    option (google.api.http) = {
+      post: "/v1/agents/{agent_id}/versions/{source_version}:clone"
+      body: "*"
+    };
+  }
+
+  rpc CompareVersions(CompareRequest) returns (ConfigDiff) {
+    option (google.api.http) = {
+      get: "/v1/agents/{agent_id}/compare"
+    };
+  }
+
   rpc DraftAgent(DraftRequest) returns (Revision) {
     option (google.api.http) = {
       post: "/v1/agents/{agent_id}/drafts"
@@ -108,6 +121,23 @@ message Configuration {
 message CreateRequest {
   string agent_id = 1;
   Configuration config = 2;
+}
+
+message CloneRequest {
+  string agent_id = 1;
+  uint32 source_version = 2;
+  string target_agent_id = 3;
+  bool copy_access = 4; // Defaults to no tool grants.
+}
+
+message CompareRequest {
+  string agent_id = 1;
+  uint32 from_version = 2;
+  uint32 to_version = 3;
+}
+
+message ConfigDiff {
+  repeated string changed_fields = 1;
 }
 
 message DraftRequest {

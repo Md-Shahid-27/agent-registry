@@ -1,6 +1,12 @@
 #!/bin/sh
 set -eu
 
+# Require sqlc up front so generation cannot silently leave stale database code.
+command -v sqlc >/dev/null 2>&1 || {
+    echo 'Install sqlc v1.29.0 to regenerate PostgreSQL queries.' >&2
+    exit 1
+}
+
 KRATOS_TP="$(go list -m -f '{{.Dir}}' github.com/go-kratos/kratos/v2)/third_party"
 PROTOC_INC="${PROTOC_INC:-$HOME/.local/protoc/include}"
 
@@ -20,7 +26,5 @@ protoc -I. -I"$KRATOS_TP" -I"$PROTOC_INC" \
     api/registry/v1/error_reason.proto \
     api/registry/v1/registry.proto
 
-# Regenerate sqlc queries only if sqlc is installed.
-if command -v sqlc >/dev/null 2>&1; then
-    sqlc generate
-fi
+# 3. Regenerate the pgx persistence layer from migrations/ and sql/.
+sqlc generate

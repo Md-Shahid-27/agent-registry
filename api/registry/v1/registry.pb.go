@@ -68,7 +68,7 @@ func (x Revision_Status) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Revision_Status.Descriptor instead.
 func (Revision_Status) EnumDescriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{9, 0}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{12, 0}
 }
 
 type ToolAccess struct {
@@ -315,6 +315,178 @@ func (x *CreateRequest) GetConfig() *Configuration {
 	return nil
 }
 
+type CloneRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AgentId       string                 `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	SourceVersion uint32                 `protobuf:"varint,2,opt,name=source_version,json=sourceVersion,proto3" json:"source_version,omitempty"`
+	TargetAgentId string                 `protobuf:"bytes,3,opt,name=target_agent_id,json=targetAgentId,proto3" json:"target_agent_id,omitempty"`
+	CopyAccess    bool                   `protobuf:"varint,4,opt,name=copy_access,json=copyAccess,proto3" json:"copy_access,omitempty"` // Defaults to no tool grants.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloneRequest) Reset() {
+	*x = CloneRequest{}
+	mi := &file_api_registry_v1_registry_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloneRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloneRequest) ProtoMessage() {}
+
+func (x *CloneRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_registry_v1_registry_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloneRequest.ProtoReflect.Descriptor instead.
+func (*CloneRequest) Descriptor() ([]byte, []int) {
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *CloneRequest) GetAgentId() string {
+	if x != nil {
+		return x.AgentId
+	}
+	return ""
+}
+
+func (x *CloneRequest) GetSourceVersion() uint32 {
+	if x != nil {
+		return x.SourceVersion
+	}
+	return 0
+}
+
+func (x *CloneRequest) GetTargetAgentId() string {
+	if x != nil {
+		return x.TargetAgentId
+	}
+	return ""
+}
+
+func (x *CloneRequest) GetCopyAccess() bool {
+	if x != nil {
+		return x.CopyAccess
+	}
+	return false
+}
+
+type CompareRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AgentId       string                 `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
+	FromVersion   uint32                 `protobuf:"varint,2,opt,name=from_version,json=fromVersion,proto3" json:"from_version,omitempty"`
+	ToVersion     uint32                 `protobuf:"varint,3,opt,name=to_version,json=toVersion,proto3" json:"to_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CompareRequest) Reset() {
+	*x = CompareRequest{}
+	mi := &file_api_registry_v1_registry_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CompareRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CompareRequest) ProtoMessage() {}
+
+func (x *CompareRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_registry_v1_registry_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CompareRequest.ProtoReflect.Descriptor instead.
+func (*CompareRequest) Descriptor() ([]byte, []int) {
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CompareRequest) GetAgentId() string {
+	if x != nil {
+		return x.AgentId
+	}
+	return ""
+}
+
+func (x *CompareRequest) GetFromVersion() uint32 {
+	if x != nil {
+		return x.FromVersion
+	}
+	return 0
+}
+
+func (x *CompareRequest) GetToVersion() uint32 {
+	if x != nil {
+		return x.ToVersion
+	}
+	return 0
+}
+
+type ConfigDiff struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ChangedFields []string               `protobuf:"bytes,1,rep,name=changed_fields,json=changedFields,proto3" json:"changed_fields,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfigDiff) Reset() {
+	*x = ConfigDiff{}
+	mi := &file_api_registry_v1_registry_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfigDiff) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfigDiff) ProtoMessage() {}
+
+func (x *ConfigDiff) ProtoReflect() protoreflect.Message {
+	mi := &file_api_registry_v1_registry_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfigDiff.ProtoReflect.Descriptor instead.
+func (*ConfigDiff) Descriptor() ([]byte, []int) {
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ConfigDiff) GetChangedFields() []string {
+	if x != nil {
+		return x.ChangedFields
+	}
+	return nil
+}
+
 type DraftRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	AgentId         string                 `protobuf:"bytes,1,opt,name=agent_id,json=agentId,proto3" json:"agent_id,omitempty"`
@@ -326,7 +498,7 @@ type DraftRequest struct {
 
 func (x *DraftRequest) Reset() {
 	*x = DraftRequest{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[3]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -338,7 +510,7 @@ func (x *DraftRequest) String() string {
 func (*DraftRequest) ProtoMessage() {}
 
 func (x *DraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[3]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -351,7 +523,7 @@ func (x *DraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DraftRequest.ProtoReflect.Descriptor instead.
 func (*DraftRequest) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{3}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DraftRequest) GetAgentId() string {
@@ -385,7 +557,7 @@ type VersionRequest struct {
 
 func (x *VersionRequest) Reset() {
 	*x = VersionRequest{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[4]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -397,7 +569,7 @@ func (x *VersionRequest) String() string {
 func (*VersionRequest) ProtoMessage() {}
 
 func (x *VersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[4]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -410,7 +582,7 @@ func (x *VersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VersionRequest.ProtoReflect.Descriptor instead.
 func (*VersionRequest) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{4}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *VersionRequest) GetAgentId() string {
@@ -437,7 +609,7 @@ type ListRequest struct {
 
 func (x *ListRequest) Reset() {
 	*x = ListRequest{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[5]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -449,7 +621,7 @@ func (x *ListRequest) String() string {
 func (*ListRequest) ProtoMessage() {}
 
 func (x *ListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[5]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -462,7 +634,7 @@ func (x *ListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRequest.ProtoReflect.Descriptor instead.
 func (*ListRequest) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{5}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListRequest) GetAfterId() string {
@@ -488,7 +660,7 @@ type AgentList struct {
 
 func (x *AgentList) Reset() {
 	*x = AgentList{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[6]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -500,7 +672,7 @@ func (x *AgentList) String() string {
 func (*AgentList) ProtoMessage() {}
 
 func (x *AgentList) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[6]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -513,7 +685,7 @@ func (x *AgentList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AgentList.ProtoReflect.Descriptor instead.
 func (*AgentList) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{6}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *AgentList) GetAgents() []*Revision {
@@ -534,7 +706,7 @@ type Selection struct {
 
 func (x *Selection) Reset() {
 	*x = Selection{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[7]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -546,7 +718,7 @@ func (x *Selection) String() string {
 func (*Selection) ProtoMessage() {}
 
 func (x *Selection) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[7]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -559,7 +731,7 @@ func (x *Selection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Selection.ProtoReflect.Descriptor instead.
 func (*Selection) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{7}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Selection) GetSystem() string {
@@ -597,7 +769,7 @@ type ResolveRequest struct {
 
 func (x *ResolveRequest) Reset() {
 	*x = ResolveRequest{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[8]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -609,7 +781,7 @@ func (x *ResolveRequest) String() string {
 func (*ResolveRequest) ProtoMessage() {}
 
 func (x *ResolveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[8]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -622,7 +794,7 @@ func (x *ResolveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveRequest.ProtoReflect.Descriptor instead.
 func (*ResolveRequest) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{8}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ResolveRequest) GetSelector() isResolveRequest_Selector {
@@ -685,7 +857,7 @@ type Revision struct {
 
 func (x *Revision) Reset() {
 	*x = Revision{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[9]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -697,7 +869,7 @@ func (x *Revision) String() string {
 func (*Revision) ProtoMessage() {}
 
 func (x *Revision) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[9]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -710,7 +882,7 @@ func (x *Revision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Revision.ProtoReflect.Descriptor instead.
 func (*Revision) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{9}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Revision) GetAgentId() string {
@@ -753,7 +925,7 @@ type UpdateRequest struct {
 
 func (x *UpdateRequest) Reset() {
 	*x = UpdateRequest{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[10]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -765,7 +937,7 @@ func (x *UpdateRequest) String() string {
 func (*UpdateRequest) ProtoMessage() {}
 
 func (x *UpdateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[10]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -778,7 +950,7 @@ func (x *UpdateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRequest) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{10}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UpdateRequest) GetAgentId() string {
@@ -820,7 +992,7 @@ type HistoryRequest struct {
 
 func (x *HistoryRequest) Reset() {
 	*x = HistoryRequest{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[11]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -832,7 +1004,7 @@ func (x *HistoryRequest) String() string {
 func (*HistoryRequest) ProtoMessage() {}
 
 func (x *HistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[11]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -845,7 +1017,7 @@ func (x *HistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HistoryRequest.ProtoReflect.Descriptor instead.
 func (*HistoryRequest) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{11}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *HistoryRequest) GetAgentId() string {
@@ -880,7 +1052,7 @@ type RestoreRequest struct {
 
 func (x *RestoreRequest) Reset() {
 	*x = RestoreRequest{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[12]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -892,7 +1064,7 @@ func (x *RestoreRequest) String() string {
 func (*RestoreRequest) ProtoMessage() {}
 
 func (x *RestoreRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[12]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -905,7 +1077,7 @@ func (x *RestoreRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreRequest.ProtoReflect.Descriptor instead.
 func (*RestoreRequest) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{12}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RestoreRequest) GetAgentId() string {
@@ -937,7 +1109,7 @@ type ModelQuery struct {
 
 func (x *ModelQuery) Reset() {
 	*x = ModelQuery{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[13]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -949,7 +1121,7 @@ func (x *ModelQuery) String() string {
 func (*ModelQuery) ProtoMessage() {}
 
 func (x *ModelQuery) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[13]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -962,7 +1134,7 @@ func (x *ModelQuery) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelQuery.ProtoReflect.Descriptor instead.
 func (*ModelQuery) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{13}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{16}
 }
 
 type ModelList struct {
@@ -974,7 +1146,7 @@ type ModelList struct {
 
 func (x *ModelList) Reset() {
 	*x = ModelList{}
-	mi := &file_api_registry_v1_registry_proto_msgTypes[14]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -986,7 +1158,7 @@ func (x *ModelList) String() string {
 func (*ModelList) ProtoMessage() {}
 
 func (x *ModelList) ProtoReflect() protoreflect.Message {
-	mi := &file_api_registry_v1_registry_proto_msgTypes[14]
+	mi := &file_api_registry_v1_registry_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -999,7 +1171,7 @@ func (x *ModelList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelList.ProtoReflect.Descriptor instead.
 func (*ModelList) Descriptor() ([]byte, []int) {
-	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{14}
+	return file_api_registry_v1_registry_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ModelList) GetModels() []string {
@@ -1040,7 +1212,21 @@ const file_api_registry_v1_registry_proto_rawDesc = "" +
 	"\x11_presence_penalty\"e\n" +
 	"\rCreateRequest\x12\x19\n" +
 	"\bagent_id\x18\x01 \x01(\tR\aagentId\x129\n" +
-	"\x06config\x18\x02 \x01(\v2!.agents.registry.v1.ConfigurationR\x06config\"\x8f\x01\n" +
+	"\x06config\x18\x02 \x01(\v2!.agents.registry.v1.ConfigurationR\x06config\"\x99\x01\n" +
+	"\fCloneRequest\x12\x19\n" +
+	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12%\n" +
+	"\x0esource_version\x18\x02 \x01(\rR\rsourceVersion\x12&\n" +
+	"\x0ftarget_agent_id\x18\x03 \x01(\tR\rtargetAgentId\x12\x1f\n" +
+	"\vcopy_access\x18\x04 \x01(\bR\n" +
+	"copyAccess\"m\n" +
+	"\x0eCompareRequest\x12\x19\n" +
+	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12!\n" +
+	"\ffrom_version\x18\x02 \x01(\rR\vfromVersion\x12\x1d\n" +
+	"\n" +
+	"to_version\x18\x03 \x01(\rR\ttoVersion\"3\n" +
+	"\n" +
+	"ConfigDiff\x12%\n" +
+	"\x0echanged_fields\x18\x01 \x03(\tR\rchangedFields\"\x8f\x01\n" +
 	"\fDraftRequest\x12\x19\n" +
 	"\bagent_id\x18\x01 \x01(\tR\aagentId\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\rR\x0fexpectedVersion\x129\n" +
@@ -1088,11 +1274,13 @@ const file_api_registry_v1_registry_proto_rawDesc = "" +
 	"\n" +
 	"ModelQuery\"#\n" +
 	"\tModelList\x12\x16\n" +
-	"\x06models\x18\x01 \x03(\tR\x06models2\xbf\n" +
-	"\n" +
+	"\x06models\x18\x01 \x03(\tR\x06models2\xce\f\n" +
 	"\rAgentRegistry\x12e\n" +
 	"\vCreateAgent\x12!.agents.registry.v1.CreateRequest\x1a\x1c.agents.registry.v1.Revision\"\x15\x82\xd3\xe4\x93\x02\x0f:\x01*\"\n" +
-	"/v1/agents\x12u\n" +
+	"/v1/agents\x12\x8e\x01\n" +
+	"\n" +
+	"CloneAgent\x12 .agents.registry.v1.CloneRequest\x1a\x1c.agents.registry.v1.Revision\"@\x82\xd3\xe4\x93\x02::\x01*\"5/v1/agents/{agent_id}/versions/{source_version}:clone\x12|\n" +
+	"\x0fCompareVersions\x12\".agents.registry.v1.CompareRequest\x1a\x1e.agents.registry.v1.ConfigDiff\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/agents/{agent_id}/compare\x12u\n" +
 	"\n" +
 	"DraftAgent\x12 .agents.registry.v1.DraftRequest\x1a\x1c.agents.registry.v1.Revision\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/agents/{agent_id}/drafts\x12p\n" +
 	"\vUpdateAgent\x12!.agents.registry.v1.UpdateRequest\x1a\x1c.agents.registry.v1.Revision\" \x82\xd3\xe4\x93\x02\x1a:\x01*2\x15/v1/agents/{agent_id}\x12\x96\x01\n" +
@@ -1122,57 +1310,64 @@ func file_api_registry_v1_registry_proto_rawDescGZIP() []byte {
 }
 
 var file_api_registry_v1_registry_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_api_registry_v1_registry_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_api_registry_v1_registry_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_api_registry_v1_registry_proto_goTypes = []any{
 	(Revision_Status)(0),   // 0: agents.registry.v1.Revision.Status
 	(*ToolAccess)(nil),     // 1: agents.registry.v1.ToolAccess
 	(*Configuration)(nil),  // 2: agents.registry.v1.Configuration
 	(*CreateRequest)(nil),  // 3: agents.registry.v1.CreateRequest
-	(*DraftRequest)(nil),   // 4: agents.registry.v1.DraftRequest
-	(*VersionRequest)(nil), // 5: agents.registry.v1.VersionRequest
-	(*ListRequest)(nil),    // 6: agents.registry.v1.ListRequest
-	(*AgentList)(nil),      // 7: agents.registry.v1.AgentList
-	(*Selection)(nil),      // 8: agents.registry.v1.Selection
-	(*ResolveRequest)(nil), // 9: agents.registry.v1.ResolveRequest
-	(*Revision)(nil),       // 10: agents.registry.v1.Revision
-	(*UpdateRequest)(nil),  // 11: agents.registry.v1.UpdateRequest
-	(*HistoryRequest)(nil), // 12: agents.registry.v1.HistoryRequest
-	(*RestoreRequest)(nil), // 13: agents.registry.v1.RestoreRequest
-	(*ModelQuery)(nil),     // 14: agents.registry.v1.ModelQuery
-	(*ModelList)(nil),      // 15: agents.registry.v1.ModelList
+	(*CloneRequest)(nil),   // 4: agents.registry.v1.CloneRequest
+	(*CompareRequest)(nil), // 5: agents.registry.v1.CompareRequest
+	(*ConfigDiff)(nil),     // 6: agents.registry.v1.ConfigDiff
+	(*DraftRequest)(nil),   // 7: agents.registry.v1.DraftRequest
+	(*VersionRequest)(nil), // 8: agents.registry.v1.VersionRequest
+	(*ListRequest)(nil),    // 9: agents.registry.v1.ListRequest
+	(*AgentList)(nil),      // 10: agents.registry.v1.AgentList
+	(*Selection)(nil),      // 11: agents.registry.v1.Selection
+	(*ResolveRequest)(nil), // 12: agents.registry.v1.ResolveRequest
+	(*Revision)(nil),       // 13: agents.registry.v1.Revision
+	(*UpdateRequest)(nil),  // 14: agents.registry.v1.UpdateRequest
+	(*HistoryRequest)(nil), // 15: agents.registry.v1.HistoryRequest
+	(*RestoreRequest)(nil), // 16: agents.registry.v1.RestoreRequest
+	(*ModelQuery)(nil),     // 17: agents.registry.v1.ModelQuery
+	(*ModelList)(nil),      // 18: agents.registry.v1.ModelList
 }
 var file_api_registry_v1_registry_proto_depIdxs = []int32{
 	1,  // 0: agents.registry.v1.Configuration.access:type_name -> agents.registry.v1.ToolAccess
 	2,  // 1: agents.registry.v1.CreateRequest.config:type_name -> agents.registry.v1.Configuration
 	2,  // 2: agents.registry.v1.DraftRequest.config:type_name -> agents.registry.v1.Configuration
-	10, // 3: agents.registry.v1.AgentList.agents:type_name -> agents.registry.v1.Revision
+	13, // 3: agents.registry.v1.AgentList.agents:type_name -> agents.registry.v1.Revision
 	0,  // 4: agents.registry.v1.Revision.status:type_name -> agents.registry.v1.Revision.Status
 	2,  // 5: agents.registry.v1.Revision.config:type_name -> agents.registry.v1.Configuration
 	2,  // 6: agents.registry.v1.UpdateRequest.config:type_name -> agents.registry.v1.Configuration
 	3,  // 7: agents.registry.v1.AgentRegistry.CreateAgent:input_type -> agents.registry.v1.CreateRequest
-	4,  // 8: agents.registry.v1.AgentRegistry.DraftAgent:input_type -> agents.registry.v1.DraftRequest
-	11, // 9: agents.registry.v1.AgentRegistry.UpdateAgent:input_type -> agents.registry.v1.UpdateRequest
-	13, // 10: agents.registry.v1.AgentRegistry.RestoreVersion:input_type -> agents.registry.v1.RestoreRequest
-	5,  // 11: agents.registry.v1.AgentRegistry.PublishAgent:input_type -> agents.registry.v1.VersionRequest
-	5,  // 12: agents.registry.v1.AgentRegistry.GetAgent:input_type -> agents.registry.v1.VersionRequest
-	6,  // 13: agents.registry.v1.AgentRegistry.ListAgents:input_type -> agents.registry.v1.ListRequest
-	12, // 14: agents.registry.v1.AgentRegistry.ListVersions:input_type -> agents.registry.v1.HistoryRequest
-	14, // 15: agents.registry.v1.AgentRegistry.ListModels:input_type -> agents.registry.v1.ModelQuery
-	8,  // 16: agents.registry.v1.AgentRegistry.SelectConfig:input_type -> agents.registry.v1.Selection
-	9,  // 17: agents.registry.v1.AgentRegistry.ResolveAgent:input_type -> agents.registry.v1.ResolveRequest
-	10, // 18: agents.registry.v1.AgentRegistry.CreateAgent:output_type -> agents.registry.v1.Revision
-	10, // 19: agents.registry.v1.AgentRegistry.DraftAgent:output_type -> agents.registry.v1.Revision
-	10, // 20: agents.registry.v1.AgentRegistry.UpdateAgent:output_type -> agents.registry.v1.Revision
-	10, // 21: agents.registry.v1.AgentRegistry.RestoreVersion:output_type -> agents.registry.v1.Revision
-	10, // 22: agents.registry.v1.AgentRegistry.PublishAgent:output_type -> agents.registry.v1.Revision
-	10, // 23: agents.registry.v1.AgentRegistry.GetAgent:output_type -> agents.registry.v1.Revision
-	7,  // 24: agents.registry.v1.AgentRegistry.ListAgents:output_type -> agents.registry.v1.AgentList
-	7,  // 25: agents.registry.v1.AgentRegistry.ListVersions:output_type -> agents.registry.v1.AgentList
-	15, // 26: agents.registry.v1.AgentRegistry.ListModels:output_type -> agents.registry.v1.ModelList
-	10, // 27: agents.registry.v1.AgentRegistry.SelectConfig:output_type -> agents.registry.v1.Revision
-	10, // 28: agents.registry.v1.AgentRegistry.ResolveAgent:output_type -> agents.registry.v1.Revision
-	18, // [18:29] is the sub-list for method output_type
-	7,  // [7:18] is the sub-list for method input_type
+	4,  // 8: agents.registry.v1.AgentRegistry.CloneAgent:input_type -> agents.registry.v1.CloneRequest
+	5,  // 9: agents.registry.v1.AgentRegistry.CompareVersions:input_type -> agents.registry.v1.CompareRequest
+	7,  // 10: agents.registry.v1.AgentRegistry.DraftAgent:input_type -> agents.registry.v1.DraftRequest
+	14, // 11: agents.registry.v1.AgentRegistry.UpdateAgent:input_type -> agents.registry.v1.UpdateRequest
+	16, // 12: agents.registry.v1.AgentRegistry.RestoreVersion:input_type -> agents.registry.v1.RestoreRequest
+	8,  // 13: agents.registry.v1.AgentRegistry.PublishAgent:input_type -> agents.registry.v1.VersionRequest
+	8,  // 14: agents.registry.v1.AgentRegistry.GetAgent:input_type -> agents.registry.v1.VersionRequest
+	9,  // 15: agents.registry.v1.AgentRegistry.ListAgents:input_type -> agents.registry.v1.ListRequest
+	15, // 16: agents.registry.v1.AgentRegistry.ListVersions:input_type -> agents.registry.v1.HistoryRequest
+	17, // 17: agents.registry.v1.AgentRegistry.ListModels:input_type -> agents.registry.v1.ModelQuery
+	11, // 18: agents.registry.v1.AgentRegistry.SelectConfig:input_type -> agents.registry.v1.Selection
+	12, // 19: agents.registry.v1.AgentRegistry.ResolveAgent:input_type -> agents.registry.v1.ResolveRequest
+	13, // 20: agents.registry.v1.AgentRegistry.CreateAgent:output_type -> agents.registry.v1.Revision
+	13, // 21: agents.registry.v1.AgentRegistry.CloneAgent:output_type -> agents.registry.v1.Revision
+	6,  // 22: agents.registry.v1.AgentRegistry.CompareVersions:output_type -> agents.registry.v1.ConfigDiff
+	13, // 23: agents.registry.v1.AgentRegistry.DraftAgent:output_type -> agents.registry.v1.Revision
+	13, // 24: agents.registry.v1.AgentRegistry.UpdateAgent:output_type -> agents.registry.v1.Revision
+	13, // 25: agents.registry.v1.AgentRegistry.RestoreVersion:output_type -> agents.registry.v1.Revision
+	13, // 26: agents.registry.v1.AgentRegistry.PublishAgent:output_type -> agents.registry.v1.Revision
+	13, // 27: agents.registry.v1.AgentRegistry.GetAgent:output_type -> agents.registry.v1.Revision
+	10, // 28: agents.registry.v1.AgentRegistry.ListAgents:output_type -> agents.registry.v1.AgentList
+	10, // 29: agents.registry.v1.AgentRegistry.ListVersions:output_type -> agents.registry.v1.AgentList
+	18, // 30: agents.registry.v1.AgentRegistry.ListModels:output_type -> agents.registry.v1.ModelList
+	13, // 31: agents.registry.v1.AgentRegistry.SelectConfig:output_type -> agents.registry.v1.Revision
+	13, // 32: agents.registry.v1.AgentRegistry.ResolveAgent:output_type -> agents.registry.v1.Revision
+	20, // [20:33] is the sub-list for method output_type
+	7,  // [7:20] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -1184,7 +1379,7 @@ func file_api_registry_v1_registry_proto_init() {
 		return
 	}
 	file_api_registry_v1_registry_proto_msgTypes[1].OneofWrappers = []any{}
-	file_api_registry_v1_registry_proto_msgTypes[8].OneofWrappers = []any{
+	file_api_registry_v1_registry_proto_msgTypes[11].OneofWrappers = []any{
 		(*ResolveRequest_AgentId)(nil),
 		(*ResolveRequest_System)(nil),
 	}
@@ -1194,7 +1389,7 @@ func file_api_registry_v1_registry_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_registry_v1_registry_proto_rawDesc), len(file_api_registry_v1_registry_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   15,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

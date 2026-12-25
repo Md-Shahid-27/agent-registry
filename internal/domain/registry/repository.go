@@ -11,7 +11,7 @@ import (
 // ModelCatalog provides read-safe access to the allowed model identifier set.
 type ModelCatalog interface {
 	// List returns a sorted, deduplicated copy of allowed model identifiers.
-	// An empty slice indicates no allow-list restriction is configured.
+	// Contains determines access even when the list is empty.
 	List() []string
 	// Contains reports whether model is permitted by the catalog.
 	Contains(model string) bool

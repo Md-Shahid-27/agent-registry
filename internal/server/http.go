@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	stdhttp "net/http"
 
@@ -20,6 +21,7 @@ const defaultHTTPMaxBodyBytes = 131072 // 128 KiB, matches default server.max_re
 // agents.registry.v1.AgentRegistry endpoints plus /healthz and /readyz probes.
 func NewHTTPServer(
 	cfg config.ServerConfig,
+	networkTLS *tls.Config,
 	v1Svc *v1transport.Service,
 	readyFn func(context.Context) error,
 	logger log.Logger,
@@ -29,13 +31,17 @@ func NewHTTPServer(
 		maxBody = defaultHTTPMaxBodyBytes
 	}
 
+	auth := networkAuth{tokens: cfg.Tokens}
 	opts := []khttp.ServerOption{
 		khttp.Address(cfg.HTTP.Addr),
 		khttp.Timeout(cfg.RPCTimeout),
 		khttp.Middleware(middleware.Chain(logger, cfg.RPCTimeout)...),
-		khttp.Filter(maxBodySizeFilter(int64(maxBody))),
+		khttp.Filter(auth.httpFilter, maxBodySizeFilter(int64(maxBody))),
 	}
 
+	if networkTLS != nil {
+		opts = append(opts, khttp.TLSConfig(networkTLS.Clone()))
+	}
 	srv := khttp.NewServer(opts...)
 	if v1Svc != nil {
 		apiv1.RegisterAgentRegistryHTTPServer(srv, v1Svc)

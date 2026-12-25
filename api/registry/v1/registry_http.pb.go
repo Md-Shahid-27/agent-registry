@@ -19,6 +19,8 @@ var _ = binding.EncodeURL
 
 const _ = http.SupportPackageIsVersion1
 
+const OperationAgentRegistryCloneAgent = "/agents.registry.v1.AgentRegistry/CloneAgent"
+const OperationAgentRegistryCompareVersions = "/agents.registry.v1.AgentRegistry/CompareVersions"
 const OperationAgentRegistryCreateAgent = "/agents.registry.v1.AgentRegistry/CreateAgent"
 const OperationAgentRegistryDraftAgent = "/agents.registry.v1.AgentRegistry/DraftAgent"
 const OperationAgentRegistryGetAgent = "/agents.registry.v1.AgentRegistry/GetAgent"
@@ -32,6 +34,8 @@ const OperationAgentRegistrySelectConfig = "/agents.registry.v1.AgentRegistry/Se
 const OperationAgentRegistryUpdateAgent = "/agents.registry.v1.AgentRegistry/UpdateAgent"
 
 type AgentRegistryHTTPServer interface {
+	CloneAgent(context.Context, *CloneRequest) (*Revision, error)
+	CompareVersions(context.Context, *CompareRequest) (*ConfigDiff, error)
 	CreateAgent(context.Context, *CreateRequest) (*Revision, error)
 	DraftAgent(context.Context, *DraftRequest) (*Revision, error)
 	GetAgent(context.Context, *VersionRequest) (*Revision, error)
@@ -48,6 +52,8 @@ type AgentRegistryHTTPServer interface {
 func RegisterAgentRegistryHTTPServer(s *http.Server, srv AgentRegistryHTTPServer) {
 	r := s.Route("/")
 	r.POST("/v1/agents", _AgentRegistry_CreateAgent0_HTTP_Handler(srv))
+	r.POST("/v1/agents/{agent_id}/versions/{source_version}:clone", _AgentRegistry_CloneAgent0_HTTP_Handler(srv))
+	r.GET("/v1/agents/{agent_id}/compare", _AgentRegistry_CompareVersions0_HTTP_Handler(srv))
 	r.POST("/v1/agents/{agent_id}/drafts", _AgentRegistry_DraftAgent0_HTTP_Handler(srv))
 	r.PATCH("/v1/agents/{agent_id}", _AgentRegistry_UpdateAgent0_HTTP_Handler(srv))
 	r.POST("/v1/agents/{agent_id}/versions/{source_version}:restore", _AgentRegistry_RestoreVersion0_HTTP_Handler(srv))
@@ -79,6 +85,53 @@ func _AgentRegistry_CreateAgent0_HTTP_Handler(srv AgentRegistryHTTPServer) func(
 			return err
 		}
 		reply := out.(*Revision)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AgentRegistry_CloneAgent0_HTTP_Handler(srv AgentRegistryHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in CloneRequest
+		if err := ctx.Bind(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAgentRegistryCloneAgent)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.CloneAgent(ctx, req.(*CloneRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*Revision)
+		return ctx.Result(200, reply)
+	}
+}
+
+func _AgentRegistry_CompareVersions0_HTTP_Handler(srv AgentRegistryHTTPServer) func(ctx http.Context) error {
+	return func(ctx http.Context) error {
+		var in CompareRequest
+		if err := ctx.BindQuery(&in); err != nil {
+			return err
+		}
+		if err := ctx.BindVars(&in); err != nil {
+			return err
+		}
+		http.SetOperation(ctx, OperationAgentRegistryCompareVersions)
+		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
+			return srv.CompareVersions(ctx, req.(*CompareRequest))
+		})
+		out, err := h(ctx, &in)
+		if err != nil {
+			return err
+		}
+		reply := out.(*ConfigDiff)
 		return ctx.Result(200, reply)
 	}
 }
@@ -332,6 +385,8 @@ func _AgentRegistry_ResolveAgent0_HTTP_Handler(srv AgentRegistryHTTPServer) func
 }
 
 type AgentRegistryHTTPClient interface {
+	CloneAgent(ctx context.Context, req *CloneRequest, opts ...http.CallOption) (rsp *Revision, err error)
+	CompareVersions(ctx context.Context, req *CompareRequest, opts ...http.CallOption) (rsp *ConfigDiff, err error)
 	CreateAgent(ctx context.Context, req *CreateRequest, opts ...http.CallOption) (rsp *Revision, err error)
 	DraftAgent(ctx context.Context, req *DraftRequest, opts ...http.CallOption) (rsp *Revision, err error)
 	GetAgent(ctx context.Context, req *VersionRequest, opts ...http.CallOption) (rsp *Revision, err error)
@@ -351,6 +406,32 @@ type AgentRegistryHTTPClientImpl struct {
 
 func NewAgentRegistryHTTPClient(client *http.Client) AgentRegistryHTTPClient {
 	return &AgentRegistryHTTPClientImpl{client}
+}
+
+func (c *AgentRegistryHTTPClientImpl) CloneAgent(ctx context.Context, in *CloneRequest, opts ...http.CallOption) (*Revision, error) {
+	var out Revision
+	pattern := "/v1/agents/{agent_id}/versions/{source_version}:clone"
+	path := binding.EncodeURL(pattern, in, false)
+	opts = append(opts, http.Operation(OperationAgentRegistryCloneAgent))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "POST", path, in, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+func (c *AgentRegistryHTTPClientImpl) CompareVersions(ctx context.Context, in *CompareRequest, opts ...http.CallOption) (*ConfigDiff, error) {
+	var out ConfigDiff
+	pattern := "/v1/agents/{agent_id}/compare"
+	path := binding.EncodeURL(pattern, in, true)
+	opts = append(opts, http.Operation(OperationAgentRegistryCompareVersions))
+	opts = append(opts, http.PathTemplate(pattern))
+	err := c.cc.Invoke(ctx, "GET", path, nil, &out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 func (c *AgentRegistryHTTPClientImpl) CreateAgent(ctx context.Context, in *CreateRequest, opts ...http.CallOption) (*Revision, error) {

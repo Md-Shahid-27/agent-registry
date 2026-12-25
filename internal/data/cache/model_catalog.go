@@ -14,12 +14,13 @@ var _ domreg.ModelCatalog = (*ModelCatalog)(nil)
 // ModelCatalog holds a sorted, deduplicated, immutable snapshot of allowed model IDs.
 // Reads are lock-free; reloads atomically swap the snapshot.
 type ModelCatalog struct {
-	models atomic.Pointer[[]string]
+	allowUnrestricted bool
+	models            atomic.Pointer[[]string]
 }
 
 // NewModelCatalog constructs a ModelCatalog initialized from models.
-func NewModelCatalog(models []string) *ModelCatalog {
-	c := &ModelCatalog{}
+func NewModelCatalog(models []string, allowUnrestricted bool) *ModelCatalog {
+	c := &ModelCatalog{allowUnrestricted: allowUnrestricted}
 	c.Reload(models)
 	return c
 }
@@ -42,7 +43,7 @@ func (c *ModelCatalog) ReloadCSV(raw string) {
 }
 
 // List returns a sorted, deduplicated copy of allowed model identifiers.
-// An empty slice indicates no allow-list restriction is configured.
+// An empty slice indicates no explicit model IDs.
 func (c *ModelCatalog) List() []string {
 	snap := c.load()
 	if len(snap) == 0 {
@@ -54,11 +55,11 @@ func (c *ModelCatalog) List() []string {
 }
 
 // Contains reports whether model is permitted by the catalog.
-// When no allow-list is configured (empty snapshot), all model IDs are permitted.
+// Empty catalogs deny access unless explicitly configured otherwise.
 func (c *ModelCatalog) Contains(model string) bool {
 	snap := c.load()
 	if len(snap) == 0 {
-		return true
+		return c.allowUnrestricted
 	}
 	_, ok := slices.BinarySearch(snap, model)
 	return ok

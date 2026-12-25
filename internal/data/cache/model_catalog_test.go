@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-func TestModelCatalogEmptyPermitsAll(t *testing.T) {
-	c := NewModelCatalog(nil)
+func TestModelCatalogExplicitUnrestrictedMode(t *testing.T) {
+	c := NewModelCatalog(nil, true)
 	if got := c.List(); len(got) != 0 {
 		t.Fatalf("List() = %v, want empty", got)
 	}
@@ -20,13 +20,13 @@ func TestModelCatalogEmptyPermitsAll(t *testing.T) {
 	if got := zero.List(); len(got) != 0 {
 		t.Fatalf("zero.List() = %v, want empty", got)
 	}
-	if !zero.Contains("any-model") {
-		t.Fatal("zero catalog should permit any model")
+	if zero.Contains("any-model") {
+		t.Fatal("zero catalog should deny any model")
 	}
 }
 
 func TestModelCatalogNormalizesAndReturnsCopy(t *testing.T) {
-	c := NewModelCatalog([]string{" gpt-4o ", "claude-3.7", "", "gpt-4o", "   ", "a-model"})
+	c := NewModelCatalog([]string{" gpt-4o ", "claude-3.7", "", "gpt-4o", "   ", "a-model"}, false)
 
 	want := []string{"a-model", "claude-3.7", "gpt-4o"}
 	got := c.List()
@@ -45,7 +45,7 @@ func TestModelCatalogNormalizesAndReturnsCopy(t *testing.T) {
 }
 
 func TestModelCatalogReloadAndReloadCSV(t *testing.T) {
-	c := NewModelCatalog([]string{"m1"})
+	c := NewModelCatalog([]string{"m1"}, false)
 	if !c.Contains("m1") || c.Contains("m2") {
 		t.Fatal("initial state mismatch")
 	}
@@ -59,13 +59,13 @@ func TestModelCatalogReloadAndReloadCSV(t *testing.T) {
 	}
 
 	c.ReloadCSV("  ,  ")
-	if len(c.List()) != 0 || !c.Contains("anything") {
-		t.Fatal("ReloadCSV blank should clear restriction")
+	if len(c.List()) != 0 || c.Contains("anything") {
+		t.Fatal("ReloadCSV blank should deny all")
 	}
 }
 
 func TestModelCatalogConcurrentReadsAndReloads(t *testing.T) {
-	c := NewModelCatalog([]string{"m0", "m1"})
+	c := NewModelCatalog([]string{"m0", "m1"}, false)
 	var wg sync.WaitGroup
 
 	for i := 0; i < 8; i++ {
