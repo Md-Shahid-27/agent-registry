@@ -387,6 +387,7 @@ func validateHTTPMethod(method string) error {
 var (
 	rawKeyPatterns = []*regexp.Regexp{
 		regexp.MustCompile(`sk-[A-Za-z0-9_-]{16,}`),
+		regexp.MustCompile(`gsk_[A-Za-z0-9]{20,}`),
 		regexp.MustCompile(`AIza[0-9A-Za-z_-]{20,}`),
 		regexp.MustCompile(`ghp_[A-Za-z0-9]{20,}`),
 		regexp.MustCompile(`AKIA[0-9A-Z]{16}`),
