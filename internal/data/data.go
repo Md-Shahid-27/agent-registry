@@ -3,10 +3,12 @@
 package data
 
 import (
+	"context"
 	"fmt"
-	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/stdlib"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -27,41 +29,44 @@ func (AuditRow) TableName() string {
 	return "registry_v2_audit"
 }
 
-// OpenGORM connects to PostgreSQL using GORM and configures the pool.
-func OpenGORM(databaseURL string, maxConns int32, minConns int32, maxLifetime time.Duration, maxIdleTime time.Duration) (*gorm.DB, func(), error) {
-	if strings.TrimSpace(databaseURL) == "" {
-		return nil, nil, fmt.Errorf("data: database URL must not be empty")
+// OpenGORMFromPool attaches GORM to an existing pgxpool.Pool so v1 and v2
+// share one connection budget, one readiness check, and one pool lifecycle.
+func OpenGORMFromPool(ctx context.Context, pool *pgxpool.Pool) (*gorm.DB, func(), error) {
+	if pool == nil {
+		return nil, nil, fmt.Errorf("data: pgxpool must not be nil")
 	}
 
-	db, err := gorm.Open(postgres.Open(databaseURL), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
+	sqlDB := stdlib.OpenDBFromPool(pool)
+	db, err := gorm.Open(postgres.New(postgres.Config{Conn: sqlDB}), &gorm.Config{
+		Logger:                 logger.Default.LogMode(logger.Silent),
+		SkipDefaultTransaction: true,
+		PrepareStmt:            true,
 	})
 	if err != nil {
-		// Never include databaseURL in error messages.
-		return nil, nil, fmt.Errorf("data: failed to open postgres with gorm")
+		_ = sqlDB.Close()
+		return nil, nil, fmt.Errorf("data: failed to initialize gorm over shared pool")
 	}
 
-	sqlDB, err := db.DB()
-	if err != nil {
-		return nil, nil, fmt.Errorf("data: failed to access sql.DB from gorm")
-	}
-	if maxConns > 0 {
-		sqlDB.SetMaxOpenConns(int(maxConns))
-	}
-	if minConns > 0 {
-		sqlDB.SetMaxIdleConns(int(minConns))
-	}
-	if maxLifetime > 0 {
-		sqlDB.SetConnMaxLifetime(maxLifetime)
-	}
-	if maxIdleTime > 0 {
-		sqlDB.SetConnMaxIdleTime(maxIdleTime)
+	if err := VerifyV2Schema(ctx, db); err != nil {
+		_ = sqlDB.Close()
+		return nil, nil, err
 	}
 
+	// Closing sqlDB releases the stdlib wrapper without closing the underlying pgxpool.
 	cleanup := func() {
 		_ = sqlDB.Close()
 	}
 	return db, cleanup, nil
+}
+
+// VerifyV2Schema checks that required migration 004 tables exist and are readable.
+func VerifyV2Schema(ctx context.Context, db *gorm.DB) error {
+	var dummy int
+	err := db.WithContext(ctx).Raw("SELECT 1 FROM brains, registry_v2_audit LIMIT 0").Scan(&dummy).Error
+	if err != nil {
+		return fmt.Errorf("data: verify v2 schema failed (run migration 004_agent_registry_v2.sql)")
+	}
+	return nil
 }
 
 // WriteAudit inserts one row into registry_v2_audit inside the caller's transaction.

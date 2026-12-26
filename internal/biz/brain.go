@@ -29,6 +29,13 @@ const (
 	defaultBrainTimeoutSec = 60
 	defaultListLimit       = 50
 	maxListLimit           = 100
+
+	maxBrainNameLen    = 256
+	maxBrainURLLen     = 2048
+	maxBrainCurlLen    = 16384
+	maxBrainJSONBytes  = 32768
+	maxBrainAuthRefLen = 128
+	maxBrainJSONDepth  = 16
 )
 
 // Brain is the domain representation of a row in the brains table.
@@ -85,18 +92,7 @@ func NewBrainUsecase(repo BrainRepo) *BrainUsecase {
 }
 
 func (uc *BrainUsecase) Create(ctx context.Context, b *Brain, actor string) (*Brain, error) {
-	if b.HTTPMethod == "" {
-		b.HTTPMethod = defaultBrainHTTPMethod
-	}
-	if b.TimeoutSeconds == 0 {
-		b.TimeoutSeconds = defaultBrainTimeoutSec
-	}
-	if b.HeadersJSON == "" {
-		b.HeadersJSON = "{}"
-	}
-	if b.DefaultParams == "" {
-		b.DefaultParams = "{}"
-	}
+	applyBrainDefaults(b)
 	if err := validateBrain(b); err != nil {
 		return nil, err
 	}
@@ -111,15 +107,7 @@ func (uc *BrainUsecase) Put(ctx context.Context, b *Brain, actor string) (*Brain
 	if err := validateUUID(b.ID); err != nil {
 		return nil, err
 	}
-	if b.HTTPMethod == "" {
-		b.HTTPMethod = defaultBrainHTTPMethod
-	}
-	if b.HeadersJSON == "" {
-		b.HeadersJSON = "{}"
-	}
-	if b.DefaultParams == "" {
-		b.DefaultParams = "{}"
-	}
+	applyBrainDefaults(b)
 	if err := validateBrain(b); err != nil {
 		return nil, err
 	}
@@ -139,29 +127,29 @@ func (uc *BrainUsecase) Patch(ctx context.Context, id string, p BrainPatch, acto
 
 	if p.Name != nil {
 		name := strings.TrimSpace(*p.Name)
-		if name == "" {
-			return nil, invalidBrain("name cannot be empty")
+		if name == "" || len(name) > maxBrainNameLen {
+			return nil, invalidBrain("name must be 1 to 256 characters")
 		}
 		updates["name"] = name
 	}
 	if p.Provider != nil {
 		provider := strings.TrimSpace(*p.Provider)
-		if provider == "" {
-			return nil, invalidBrain("provider cannot be empty")
+		if provider == "" || len(provider) > maxBrainNameLen {
+			return nil, invalidBrain("provider must be 1 to 256 characters")
 		}
 		updates["provider"] = provider
 	}
 	if p.ModelName != nil {
 		modelName := strings.TrimSpace(*p.ModelName)
-		if modelName == "" {
-			return nil, invalidBrain("model_name cannot be empty")
+		if modelName == "" || len(modelName) > maxBrainNameLen {
+			return nil, invalidBrain("model_name must be 1 to 256 characters")
 		}
 		updates["model_name"] = modelName
 	}
 	if p.CurlTemplate != nil {
 		curl := strings.TrimSpace(*p.CurlTemplate)
-		if curl == "" {
-			return nil, invalidBrain("curl_template cannot be empty")
+		if curl == "" || len(curl) > maxBrainCurlLen {
+			return nil, invalidBrain("curl_template must be 1 to 16384 characters")
 		}
 		if err := rejectCurlSecrets(curl); err != nil {
 			return nil, err
@@ -189,7 +177,11 @@ func (uc *BrainUsecase) Patch(ctx context.Context, id string, p BrainPatch, acto
 		updates["headers_json"] = *p.HeadersJSON
 	}
 	if p.AuthKeyRef != nil {
-		updates["auth_key_ref"] = strings.TrimSpace(*p.AuthKeyRef)
+		ref := strings.TrimSpace(*p.AuthKeyRef)
+		if err := validateAuthKeyRef(ref); err != nil {
+			return nil, err
+		}
+		updates["auth_key_ref"] = ref
 	}
 	if p.DefaultParams != nil {
 		if err := validateDefaultParams(*p.DefaultParams); err != nil {
@@ -258,6 +250,21 @@ func (uc *BrainUsecase) Discard(ctx context.Context, id string, actor string) (*
 	return scrubBrain(discarded), nil
 }
 
+func applyBrainDefaults(b *Brain) {
+	if b.HTTPMethod == "" {
+		b.HTTPMethod = defaultBrainHTTPMethod
+	}
+	if b.TimeoutSeconds == 0 {
+		b.TimeoutSeconds = defaultBrainTimeoutSec
+	}
+	if b.HeadersJSON == "" {
+		b.HeadersJSON = "{}"
+	}
+	if b.DefaultParams == "" {
+		b.DefaultParams = "{}"
+	}
+}
+
 func validateBrain(b *Brain) error {
 	b.Name = strings.TrimSpace(b.Name)
 	b.Provider = strings.TrimSpace(b.Provider)
@@ -267,17 +274,17 @@ func validateBrain(b *Brain) error {
 	b.HTTPMethod = strings.ToUpper(strings.TrimSpace(b.HTTPMethod))
 	b.AuthKeyRef = strings.TrimSpace(b.AuthKeyRef)
 
-	if b.Name == "" {
-		return invalidBrain("name is required")
+	if b.Name == "" || len(b.Name) > maxBrainNameLen {
+		return invalidBrain("name must be 1 to 256 characters")
 	}
-	if b.Provider == "" {
-		return invalidBrain("provider is required")
+	if b.Provider == "" || len(b.Provider) > maxBrainNameLen {
+		return invalidBrain("provider must be 1 to 256 characters")
 	}
-	if b.ModelName == "" {
-		return invalidBrain("model_name is required")
+	if b.ModelName == "" || len(b.ModelName) > maxBrainNameLen {
+		return invalidBrain("model_name must be 1 to 256 characters")
 	}
-	if b.CurlTemplate == "" {
-		return invalidBrain("curl_template is required")
+	if b.CurlTemplate == "" || len(b.CurlTemplate) > maxBrainCurlLen {
+		return invalidBrain("curl_template must be 1 to 16384 characters")
 	}
 	if err := rejectCurlSecrets(b.CurlTemplate); err != nil {
 		return err
@@ -286,6 +293,9 @@ func validateBrain(b *Brain) error {
 		return err
 	}
 	if err := validateHTTPMethod(b.HTTPMethod); err != nil {
+		return err
+	}
+	if err := validateAuthKeyRef(b.AuthKeyRef); err != nil {
 		return err
 	}
 	if err := validateHeadersJSON(b.HeadersJSON); err != nil {
@@ -307,7 +317,37 @@ func validateUUID(id string) error {
 	return nil
 }
 
+var (
+	authKeyRefPattern  = regexp.MustCompile(`^[A-Za-z0-9_.:/-]{0,128}$`)
+	placeholderPattern = regexp.MustCompile(`^(\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|\{\{[A-Za-z0-9_.-]+\}\})$`)
+	rawKeyPatterns     = []*regexp.Regexp{
+		regexp.MustCompile(`sk-[A-Za-z0-9_-]{16,}`),
+		regexp.MustCompile(`gsk_[A-Za-z0-9]{20,}`),
+		regexp.MustCompile(`AIza[0-9A-Za-z_-]{20,}`),
+		regexp.MustCompile(`ghp_[A-Za-z0-9]{20,}`),
+		regexp.MustCompile(`AKIA[0-9A-Z]{16}`),
+	}
+	// Matches header name: value, including quoted values like Authorization: "token".
+	authHeaderInCurl = regexp.MustCompile(`(?i)\b(authorization|proxy-authorization|x-api-key|api-key|x-goog-api-key|x-auth-token|x-api-token|x-access-token|x-anthropic-api-key|x-openai-api-key|cookie)\s*:\s*("([^"]*)"|'([^']*)'|([^\r\n"']+))`)
+	basicAuthInCurl  = regexp.MustCompile(`(?i)(^|\s)(-u|--user|-U|--proxy-user|--oauth2-bearer)\s+\S+`)
+	urlUserInfoCurl  = regexp.MustCompile(`(?i)https?://[^/\s:@]+:[^/\s@]+@`)
+	queryParamInCurl = regexp.MustCompile(`(?i)([?&](?:key|api_key|apikey|token|access_token|auth|authorization|secret|password|client_secret|sig|signature)=)([^&\s"']+)`)
+)
+
+func validateAuthKeyRef(ref string) error {
+	if len(ref) > maxBrainAuthRefLen || !authKeyRefPattern.MatchString(ref) {
+		return invalidBrain("auth_key_ref must be an env or secret identifier (up to 128 chars)")
+	}
+	if containsRawKeyPattern(ref) {
+		return invalidBrain("auth_key_ref must not contain a raw API key")
+	}
+	return nil
+}
+
 func validateEndpointURL(raw string) error {
+	if len(raw) > maxBrainURLLen {
+		return invalidBrain("endpoint_url exceeds 2048 characters")
+	}
 	parsed, err := url.Parse(raw)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 		return invalidBrain("endpoint_url must be a valid http or https URL")
@@ -340,14 +380,20 @@ func isSensitiveParam(name string) bool {
 }
 
 func validateDefaultParams(raw string) error {
-	var parsed any
-	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
-		return invalidBrain("default_params must be valid JSON")
+	if len(raw) > maxBrainJSONBytes {
+		return invalidBrain("default_params exceeds 32768 bytes")
 	}
-	return checkJSONForSecrets("default_params", parsed)
+	var parsed map[string]any
+	if err := json.Unmarshal([]byte(raw), &parsed); err != nil || parsed == nil {
+		return invalidBrain("default_params must be a JSON object")
+	}
+	return checkJSONForSecrets("default_params", parsed, 0)
 }
 
-func checkJSONForSecrets(path string, val any) error {
+func checkJSONForSecrets(path string, val any, depth int) error {
+	if depth > maxBrainJSONDepth {
+		return invalidBrain("JSON nesting depth exceeds maximum of 16")
+	}
 	switch v := val.(type) {
 	case string:
 		if containsRawKeyPattern(v) {
@@ -361,13 +407,13 @@ func checkJSONForSecrets(path string, val any) error {
 					return invalidBrain(fmt.Sprintf("%s must use a placeholder like $API_KEY", fieldPath))
 				}
 			}
-			if err := checkJSONForSecrets(fieldPath, item); err != nil {
+			if err := checkJSONForSecrets(fieldPath, item, depth+1); err != nil {
 				return err
 			}
 		}
 	case []any:
 		for i, item := range v {
-			if err := checkJSONForSecrets(fmt.Sprintf("%s[%d]", path, i), item); err != nil {
+			if err := checkJSONForSecrets(fmt.Sprintf("%s[%d]", path, i), item, depth+1); err != nil {
 				return err
 			}
 		}
@@ -384,29 +430,18 @@ func validateHTTPMethod(method string) error {
 	}
 }
 
-var (
-	rawKeyPatterns = []*regexp.Regexp{
-		regexp.MustCompile(`sk-[A-Za-z0-9_-]{16,}`),
-		regexp.MustCompile(`gsk_[A-Za-z0-9]{20,}`),
-		regexp.MustCompile(`AIza[0-9A-Za-z_-]{20,}`),
-		regexp.MustCompile(`ghp_[A-Za-z0-9]{20,}`),
-		regexp.MustCompile(`AKIA[0-9A-Z]{16}`),
-	}
-	authHeaderInCurl = regexp.MustCompile(`(?i)(authorization|x-api-key|api-key|x-goog-api-key)\s*:\s*([^\r\n"']+)`)
-	basicAuthInCurl  = regexp.MustCompile(`(?i)(^|\s)(-u|--user)\s+\S+`)
-	queryParamInCurl = regexp.MustCompile(`(?i)([?&](?:key|api_key|apikey|token|access_token|auth|authorization|secret|password|client_secret|sig|signature)=)([^&\s"']+)`)
-)
-
 func isSensitiveHeader(name string) bool {
 	switch strings.ToLower(strings.TrimSpace(name)) {
-	case "authorization", "proxy-authorization", "x-api-key", "api-key", "x-goog-api-key", "cookie":
+	case "authorization", "proxy-authorization", "x-api-key", "api-key", "x-goog-api-key",
+		"x-auth-token", "x-api-token", "x-access-token", "x-anthropic-api-key", "x-openai-api-key",
+		"cookie", "set-cookie":
 		return true
 	default:
 		return false
 	}
 }
 
-// isPlaceholder allows empty values or env-var templates like "$API_KEY", "${API_KEY}", "Bearer $API_KEY".
+// isPlaceholder allows empty values or strict env-var templates like "$API_KEY", "${API_KEY}", "Bearer $API_KEY".
 func isPlaceholder(value string) bool {
 	v := strings.TrimSpace(value)
 	if v == "" {
@@ -415,7 +450,7 @@ func isPlaceholder(value string) bool {
 	if strings.HasPrefix(strings.ToLower(v), "bearer ") {
 		v = strings.TrimSpace(v[7:])
 	}
-	return strings.HasPrefix(v, "$") || (strings.HasPrefix(v, "{{") && strings.HasSuffix(v, "}}"))
+	return placeholderPattern.MatchString(v)
 }
 
 func containsRawKeyPattern(text string) bool {
@@ -427,16 +462,27 @@ func containsRawKeyPattern(text string) bool {
 	return false
 }
 
+func headerMatchValue(match string) (name string, value string) {
+	parts := strings.SplitN(match, ":", 2)
+	if len(parts) != 2 {
+		return "", ""
+	}
+	val := strings.TrimSpace(parts[1])
+	val = strings.Trim(val, `"'`)
+	return parts[0], val
+}
+
 func rejectCurlSecrets(curl string) error {
 	if containsRawKeyPattern(curl) {
 		return invalidBrain("curl_template must not contain raw API keys; use a placeholder like $API_KEY")
 	}
-	if basicAuthInCurl.MatchString(curl) {
-		return invalidBrain("curl_template must not contain basic auth credentials")
+	if basicAuthInCurl.MatchString(curl) || urlUserInfoCurl.MatchString(curl) {
+		return invalidBrain("curl_template must not contain embedded credentials")
 	}
-	matches := authHeaderInCurl.FindAllStringSubmatch(curl, -1)
+	matches := authHeaderInCurl.FindAllString(curl, -1)
 	for _, m := range matches {
-		if len(m) >= 3 && !isPlaceholder(m[2]) {
+		_, val := headerMatchValue(m)
+		if !isPlaceholder(val) {
 			return invalidBrain("curl_template auth header must use a placeholder like $API_KEY")
 		}
 	}
@@ -450,8 +496,11 @@ func rejectCurlSecrets(curl string) error {
 }
 
 func validateHeadersJSON(raw string) error {
+	if len(raw) > maxBrainJSONBytes {
+		return invalidBrain("headers_json exceeds 32768 bytes")
+	}
 	var headers map[string]any
-	if err := json.Unmarshal([]byte(raw), &headers); err != nil {
+	if err := json.Unmarshal([]byte(raw), &headers); err != nil || headers == nil {
 		return invalidBrain("headers_json must be a JSON object")
 	}
 	for k, v := range headers {
@@ -476,16 +525,22 @@ func scrubBrain(b *Brain) *Brain {
 	}
 	out := *b
 
+	// Scrub auth_key_ref
+	if containsRawKeyPattern(out.AuthKeyRef) || (out.AuthKeyRef != "" && !authKeyRefPattern.MatchString(out.AuthKeyRef)) {
+		out.AuthKeyRef = "[REDACTED]"
+	}
+
 	// Scrub curl_template
 	for _, pat := range rawKeyPatterns {
 		out.CurlTemplate = pat.ReplaceAllString(out.CurlTemplate, "[REDACTED]")
 	}
+	out.CurlTemplate = urlUserInfoCurl.ReplaceAllString(out.CurlTemplate, "https://[REDACTED]@")
 	out.CurlTemplate = authHeaderInCurl.ReplaceAllStringFunc(out.CurlTemplate, func(match string) string {
-		parts := strings.SplitN(match, ":", 2)
-		if len(parts) != 2 || isPlaceholder(parts[1]) {
+		name, val := headerMatchValue(match)
+		if isPlaceholder(val) {
 			return match
 		}
-		return parts[0] + ": [REDACTED]"
+		return name + ": [REDACTED]"
 	})
 	out.CurlTemplate = queryParamInCurl.ReplaceAllStringFunc(out.CurlTemplate, func(match string) string {
 		parts := strings.SplitN(match, "=", 2)
@@ -495,46 +550,29 @@ func scrubBrain(b *Brain) *Brain {
 		return parts[0] + "=[REDACTED]"
 	})
 
-	// Scrub endpoint_url
+	// Scrub endpoint_url without percent-encoding intact $VAR placeholders.
 	for _, pat := range rawKeyPatterns {
 		out.EndpointURL = pat.ReplaceAllString(out.EndpointURL, "[REDACTED]")
 	}
 	if parsed, err := url.Parse(out.EndpointURL); err == nil {
-		changed := false
 		if parsed.User != nil {
 			parsed.User = nil
-			changed = true
-		}
-		q := parsed.Query()
-		for param, values := range q {
-			if isSensitiveParam(param) {
-				for i, v := range values {
-					if !isPlaceholder(v) {
-						values[i] = "[REDACTED]"
-						changed = true
-					}
-				}
-				q[param] = values
-			}
-		}
-		if changed {
-			parsed.RawQuery = q.Encode()
 			out.EndpointURL = parsed.String()
 		}
 	}
-
-	// Scrub headers_json
-	var headers map[string]string
-	if err := json.Unmarshal([]byte(out.HeadersJSON), &headers); err == nil {
-		changed := false
-		for k, v := range headers {
-			if (isSensitiveHeader(k) && !isPlaceholder(v)) || containsRawKeyPattern(v) {
-				headers[k] = "[REDACTED]"
-				changed = true
-			}
+	out.EndpointURL = queryParamInCurl.ReplaceAllStringFunc(out.EndpointURL, func(match string) string {
+		parts := strings.SplitN(match, "=", 2)
+		if len(parts) != 2 || isPlaceholder(parts[1]) {
+			return match
 		}
-		if changed {
-			if raw, err := json.Marshal(headers); err == nil {
+		return parts[0] + "=[REDACTED]"
+	})
+
+	// Scrub headers_json using map[string]any so non-string entries are also redacted.
+	var headers map[string]any
+	if err := json.Unmarshal([]byte(out.HeadersJSON), &headers); err == nil {
+		if scrubbed, changed := scrubJSONSecrets(headers); changed {
+			if raw, err := json.Marshal(scrubbed); err == nil {
 				out.HeadersJSON = string(raw)
 			}
 		}
