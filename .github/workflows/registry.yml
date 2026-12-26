@@ -26,9 +26,10 @@ jobs:
           sqlc-version: '1.29.0'
       - run: sqlc diff && sqlc vet
       - run: make build vet
-      - uses: golangci/golangci-lint-action@v6
-        with:
-          version: v1.64.8
+      - name: Run golangci-lint (built with Go 1.26)
+        run: |
+          go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8
+          golangci-lint run
       - run: go test -race -count=1 ./...
       - uses: actions/setup-python@v5
         with:
