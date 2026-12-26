@@ -77,7 +77,7 @@ func Listen(path string) (net.Listener, error) {
 		return nil, fmt.Errorf("chmod unix socket %s: %w", absPath, err)
 	}
 
-	return &privateListener{Listener: listener}, nil
+	return listener, nil
 }
 
 func ensurePrivateDir(dir string) error {
@@ -131,12 +131,4 @@ func prepareSocketPath(absPath string) error {
 		return fmt.Errorf("remove stale socket %s: %w", absPath, err)
 	}
 	return nil
-}
-
-type privateListener struct {
-	net.Listener
-}
-
-func (l *privateListener) Close() error {
-	return l.Listener.Close()
 }

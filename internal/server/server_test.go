@@ -435,22 +435,16 @@ func TestServersEndToEnd(t *testing.T) {
 		t.Fatalf("unexpected /v1/models body: %s", modelsBody)
 	}
 
-	// Verify GET /v1/resolve oneof query parameter binding.
-	resolveAgentResp, err := stdhttp.Get(httpBase + "/v1/resolve?agent_id=ops")
-	if err != nil {
-		t.Fatalf("GET /v1/resolve?agent_id=ops: %v", err)
+	// Verify GET /v1/resolve oneof query parameter binding with auth header.
+	resolveAgentBody := assertHTTPStatus(t, stdhttp.MethodGet, httpBase+"/v1/resolve?agent_id=ops", nil, stdhttp.StatusOK)
+	if !bytes.Contains(resolveAgentBody, []byte(`"ops"`)) {
+		t.Fatalf("unexpected /v1/resolve?agent_id=ops body: %s", resolveAgentBody)
 	}
-	resolveAgentBody, _ := io.ReadAll(resolveAgentResp.Body)
-	resolveAgentResp.Body.Close()
-	t.Logf("GET /v1/resolve?agent_id=ops -> status=%d body=%s", resolveAgentResp.StatusCode, bytes.TrimSpace(resolveAgentBody))
 
-	resolveSysResp, err := stdhttp.Get(httpBase + "/v1/resolve?system=billing")
-	if err != nil {
-		t.Fatalf("GET /v1/resolve?system=billing: %v", err)
+	resolveSysBody := assertHTTPStatus(t, stdhttp.MethodGet, httpBase+"/v1/resolve?system=billing", nil, stdhttp.StatusOK)
+	if !bytes.Contains(resolveSysBody, []byte(`"ops"`)) {
+		t.Fatalf("unexpected /v1/resolve?system=billing body: %s", resolveSysBody)
 	}
-	resolveSysBody, _ := io.ReadAll(resolveSysResp.Body)
-	resolveSysResp.Body.Close()
-	t.Logf("GET /v1/resolve?system=billing -> status=%d body=%s", resolveSysResp.StatusCode, bytes.TrimSpace(resolveSysBody))
 }
 
 func waitReady(t *testing.T, url string) {

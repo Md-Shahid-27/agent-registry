@@ -49,14 +49,20 @@ func NewGRPCServer(
 }
 
 func baseGRPCOptions(cfg config.ServerConfig, logger log.Logger, metrics *middleware.Metrics) []kgrpc.ServerOption {
-	opts := []kgrpc.ServerOption{
-		kgrpc.Timeout(0), // Enforced by middleware.Timeout so shorter caller deadlines survive cleanly.
-		kgrpc.Middleware(metrics.Chain(logger, cfg.RPCTimeout)...),
+	if metrics == nil {
+		metrics = new(middleware.Metrics)
+	}
+	grpcOpts := []stdgrpc.ServerOption{
+		stdgrpc.MaxConcurrentStreams(128),
 	}
 	if cfg.MaxRecvMsgBytes > 0 {
-		opts = append(opts, kgrpc.Options(stdgrpc.MaxRecvMsgSize(cfg.MaxRecvMsgBytes)))
+		grpcOpts = append(grpcOpts, stdgrpc.MaxRecvMsgSize(cfg.MaxRecvMsgBytes))
 	}
-	return opts
+	return []kgrpc.ServerOption{
+		kgrpc.Timeout(0), // Enforced by middleware.Timeout so shorter caller deadlines survive cleanly.
+		kgrpc.Middleware(metrics.Chain(logger, cfg.RPCTimeout)...),
+		kgrpc.Options(grpcOpts...),
+	}
 }
 
 // RegisterBrainGRPC attaches the v2 BrainService gRPC handlers to srv.

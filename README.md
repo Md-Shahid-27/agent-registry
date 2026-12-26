@@ -84,6 +84,13 @@ export AGENT_REGISTRY_SOCKET="$PWD/run/agent-registry.sock"
    - `PUT /v1/systems/{system}/selection` (`SelectConfig`)
    - `GET /v1/resolve?agent_id=...` or `GET /v1/resolve?system=...` (`ResolveAgent`)
    - `GET /healthz` and `GET /readyz`
+3. **v2 Brain API (`agents.brain.v1.BrainService`)** — defined in [api/brain/v1/brain.proto](api/brain/v1/brain.proto), backed by GORM over the shared PostgreSQL pool (plus `MemoryBrainRepo` when `REGISTRY_STORAGE_DRIVER=memory`), audited in `registry_v2_audit`:
+   - `POST /v1/brains` (`CreateBrain`)
+   - `PUT /v1/brains/{id}` (`PutBrain`)
+   - `PATCH /v1/brains/{id}` (`PatchBrain`, optional fields)
+   - `GET /v1/brains/{id}` (`GetBrain`)
+   - `GET /v1/brains` (`ListBrains`)
+   - `PATCH /v1/brains/{id}/discard` (`DiscardBrain`, soft-delete `discarded = 'Y'`; returns `409` if in use by an active agent/draft; no `DELETE` endpoint)
 
 ### CLI (`bin/registryctl`)
 

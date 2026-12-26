@@ -47,10 +47,42 @@ func TestNetworkTLS(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	go func() { _ = web.Start(ctx) }()
-	go func() { _ = rpc.Start(ctx) }()
-	defer web.Stop(ctx)
-	defer rpc.Stop(ctx)
+	webErr := make(chan error, 1)
+	rpcErr := make(chan error, 1)
+	go func() { webErr <- web.Start(ctx) }()
+	go func() { rpcErr <- rpc.Start(ctx) }()
+	defer func() {
+		_ = web.Stop(ctx)
+		_ = rpc.Stop(ctx)
+		for range 2 {
+			select {
+			case err := <-webErr:
+				if err != nil {
+					t.Errorf("web server error: %v", err)
+				}
+			case err := <-rpcErr:
+				if err != nil {
+					t.Errorf("rpc server error: %v", err)
+				}
+			case <-ctx.Done():
+			}
+		}
+	}()
+
+	// Wait until HTTPS listener is ready instead of racing server startup.
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		r, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+ep.Host+"/healthz", nil)
+		if err == nil {
+			if resp, doErr := fixture.Client().Do(r); doErr == nil {
+				_ = resp.Body.Close()
+				if resp.StatusCode == http.StatusOK {
+					break
+				}
+			}
+		}
+		time.Sleep(15 * time.Millisecond)
+	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://"+ep.Host+"/v1/models", nil)
 	if err != nil {

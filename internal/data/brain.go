@@ -65,7 +65,10 @@ func (r *BrainRepo) Create(ctx context.Context, b *biz.Brain, actor string) (*bi
 		if err := tx.Create(&row).Error; err != nil {
 			return mapBrainDBError(err)
 		}
-		return WriteAudit(tx, "brain", row.ID, "", "create", actor)
+		if err := WriteAudit(tx, "brain", row.ID, "", "create", actor); err != nil {
+			return mapBrainDBError(err)
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -77,11 +80,7 @@ func (r *BrainRepo) Put(ctx context.Context, b *biz.Brain, actor string) (*biz.B
 	var row BrainModel
 
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("id = ? AND discarded = ?", b.ID, biz.DiscardedNo).First(&row).Error; err != nil {
-			return mapBrainDBError(err)
-		}
-
-		// Use map[string]any so zero/empty values are always written.
+		// Single atomic UPDATE ... RETURNING avoids race with Discard and eliminates 2 extra SELECTs.
 		updates := map[string]any{
 			"name":            b.Name,
 			"provider":        b.Provider,
@@ -95,13 +94,20 @@ func (r *BrainRepo) Put(ctx context.Context, b *biz.Brain, actor string) (*biz.B
 			"timeout_seconds": b.TimeoutSeconds,
 			"updated_at":      time.Now().UTC(),
 		}
-		if err := tx.Model(&row).Where("id = ? AND discarded = ?", b.ID, biz.DiscardedNo).Updates(updates).Error; err != nil {
-			return mapBrainDBError(err)
+		res := tx.Model(&row).
+			Clauses(clause.Returning{}).
+			Where("id = ? AND discarded = ?", b.ID, biz.DiscardedNo).
+			Updates(updates)
+		if res.Error != nil {
+			return mapBrainDBError(res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return biz.ErrBrainNotFound
 		}
 		if err := WriteAudit(tx, "brain", row.ID, "", "put", actor); err != nil {
-			return err
+			return mapBrainDBError(err)
 		}
-		return tx.Where("id = ? AND discarded = ?", b.ID, biz.DiscardedNo).First(&row).Error
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -113,10 +119,6 @@ func (r *BrainRepo) Patch(ctx context.Context, id string, updates map[string]any
 	var row BrainModel
 
 	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("id = ? AND discarded = ?", id, biz.DiscardedNo).First(&row).Error; err != nil {
-			return mapBrainDBError(err)
-		}
-
 		// Copy map and add updated_at so false, 0, and "" are saved accurately.
 		patch := make(map[string]any, len(updates)+1)
 		for k, v := range updates {
@@ -124,13 +126,20 @@ func (r *BrainRepo) Patch(ctx context.Context, id string, updates map[string]any
 		}
 		patch["updated_at"] = time.Now().UTC()
 
-		if err := tx.Model(&row).Where("id = ? AND discarded = ?", id, biz.DiscardedNo).Updates(patch).Error; err != nil {
-			return mapBrainDBError(err)
+		res := tx.Model(&row).
+			Clauses(clause.Returning{}).
+			Where("id = ? AND discarded = ?", id, biz.DiscardedNo).
+			Updates(patch)
+		if res.Error != nil {
+			return mapBrainDBError(res.Error)
+		}
+		if res.RowsAffected == 0 {
+			return biz.ErrBrainNotFound
 		}
 		if err := WriteAudit(tx, "brain", row.ID, "", "patch", actor); err != nil {
-			return err
+			return mapBrainDBError(err)
 		}
-		return tx.Where("id = ? AND discarded = ?", id, biz.DiscardedNo).First(&row).Error
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -153,7 +162,7 @@ func (r *BrainRepo) List(ctx context.Context, limit int, offset int) ([]*biz.Bra
 	var rows []BrainModel
 	err := r.db.WithContext(ctx).
 		Where("discarded = ?", biz.DiscardedNo).
-		Order("created_at DESC").
+		Order("created_at DESC, id DESC").
 		Limit(limit).
 		Offset(offset).
 		Find(&rows).Error
@@ -179,20 +188,15 @@ func (r *BrainRepo) Discard(ctx context.Context, id string, actor string) (*biz.
 		}
 
 		// Fix #6: Block discarding a brain still referenced by an active agent or draft.
-		var agentCount int64
-		if err := tx.Table("agents").Where("brain_id = ? AND discarded = ?", id, biz.DiscardedNo).Count(&agentCount).Error; err != nil {
-			return err
+		// Use EXISTS (stops at first matching row) instead of full COUNT(*).
+		var inUse bool
+		checkSQL := `SELECT EXISTS(SELECT 1 FROM agents WHERE brain_id = ? AND discarded = 'N')
+			OR EXISTS(SELECT 1 FROM agent_drafts WHERE brain_id = ? AND discarded = 'N')`
+		if err := tx.Raw(checkSQL, id, id).Scan(&inUse).Error; err != nil {
+			return mapBrainDBError(err)
 		}
-		if agentCount > 0 {
-			return fmt.Errorf("%w: brain is used by an active agent", biz.ErrBrainConflict)
-		}
-
-		var draftCount int64
-		if err := tx.Table("agent_drafts").Where("brain_id = ? AND discarded = ?", id, biz.DiscardedNo).Count(&draftCount).Error; err != nil {
-			return err
-		}
-		if draftCount > 0 {
-			return fmt.Errorf("%w: brain is used by an active draft", biz.ErrBrainConflict)
+		if inUse {
+			return fmt.Errorf("%w: brain is used by an active agent or draft", biz.ErrBrainConflict)
 		}
 
 		now := time.Now().UTC()
@@ -201,11 +205,14 @@ func (r *BrainRepo) Discard(ctx context.Context, id string, actor string) (*biz.
 			"updated_at": now,
 		}
 		if err := tx.Model(&row).Updates(updates).Error; err != nil {
-			return err
+			return mapBrainDBError(err)
 		}
 		row.Discarded = biz.DiscardedYes
 		row.UpdatedAt = now
-		return WriteAudit(tx, "brain", row.ID, "", "discard", actor)
+		if err := WriteAudit(tx, "brain", row.ID, "", "discard", actor); err != nil {
+			return mapBrainDBError(err)
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -233,6 +240,12 @@ func brainModelToBiz(row *BrainModel) *biz.Brain {
 }
 
 func mapBrainDBError(err error) error {
+	if err == nil {
+		return nil
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return biz.ErrBrainNotFound
 	}

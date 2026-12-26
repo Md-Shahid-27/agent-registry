@@ -53,13 +53,23 @@ type TransportConfig struct {
 // StorageConfig configures the backing repository and PostgreSQL pool.
 type StorageConfig struct {
 	Driver            string        `yaml:"driver"`
-	DatabaseURL       string        `yaml:"database_url"`
+	DatabaseURL       string        `yaml:"database_url" json:"-"`
 	MaxConns          int32         `yaml:"max_conns"`
 	MinConns          int32         `yaml:"min_conns"`
 	MaxConnLifetime   time.Duration `yaml:"max_conn_lifetime"`
 	MaxConnIdleTime   time.Duration `yaml:"max_conn_idle_time"`
 	HealthCheckPeriod time.Duration `yaml:"health_check_period"`
 	ConnectTimeout    time.Duration `yaml:"connect_timeout"`
+}
+
+// String redacts DatabaseURL so formatting StorageConfig never leaks credentials.
+func (s StorageConfig) String() string {
+	return fmt.Sprintf("StorageConfig{Driver:%q, DatabaseURL:[redacted], MaxConns:%d, MinConns:%d}", s.Driver, s.MaxConns, s.MinConns)
+}
+
+// GoString redacts DatabaseURL for %#v formatting.
+func (s StorageConfig) GoString() string {
+	return s.String()
 }
 
 // CatalogConfig configures the allowed model catalog.

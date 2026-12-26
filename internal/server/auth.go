@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/subtle"
 	"net/http"
 	"strings"
@@ -22,6 +23,15 @@ type networkAuth struct {
 	tokens config.Tokens
 }
 
+func constantTimeTokenEqual(expected string, provided string) bool {
+	if expected == "" {
+		return false
+	}
+	eh := sha256.Sum256([]byte(expected))
+	ph := sha256.Sum256([]byte(provided))
+	return subtle.ConstantTimeCompare(eh[:], ph[:]) == 1
+}
+
 func (a networkAuth) authorize(values []string, readOnly bool) codes.Code {
 	if len(values) != 1 {
 		return codes.Unauthenticated
@@ -30,10 +40,10 @@ func (a networkAuth) authorize(values []string, readOnly bool) codes.Code {
 	if !ok || !strings.EqualFold(scheme, "Bearer") || token == "" {
 		return codes.Unauthenticated
 	}
-	if subtle.ConstantTimeCompare([]byte(a.tokens.Admin), []byte(token)) == 1 {
+	if constantTimeTokenEqual(a.tokens.Admin, token) {
 		return codes.OK
 	}
-	if subtle.ConstantTimeCompare([]byte(a.tokens.Read), []byte(token)) != 1 {
+	if !constantTimeTokenEqual(a.tokens.Read, token) {
 		return codes.Unauthenticated
 	}
 	if !readOnly {
@@ -49,9 +59,10 @@ func (a networkAuth) httpFilter(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		switch a.authorize(r.Header.Values("Authorization"), r.Method == http.MethodGet) {
+		readOnly := r.Method == http.MethodGet || r.Method == http.MethodHead
+		switch a.authorize(r.Header.Values("Authorization"), readOnly) {
 		case codes.OK:
-			if r.Method != http.MethodGet {
+			if !readOnly {
 				r = r.WithContext(domreg.WithActor(r.Context(), "admin"))
 			}
 			next.ServeHTTP(w, r)
@@ -96,9 +107,24 @@ func (a networkAuth) unary(ctx context.Context, req any, info *grpc.UnaryServerI
 	return next(ctx, req)
 }
 
+type actorServerStream struct {
+	grpc.ServerStream
+	ctx context.Context
+}
+
+func (s *actorServerStream) Context() context.Context {
+	return s.ctx
+}
+
 func (a networkAuth) stream(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, next grpc.StreamHandler) error {
 	if err := a.checkRPC(stream.Context(), info.FullMethod); err != nil {
 		return err
+	}
+	if !readRPC(info.FullMethod) {
+		stream = &actorServerStream{
+			ServerStream: stream,
+			ctx:          domreg.WithActor(stream.Context(), "admin"),
+		}
 	}
 	return next(srv, stream)
 }

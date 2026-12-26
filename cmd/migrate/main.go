@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"time"
 
 	"github.com/Md-Shahid-27/agent-registry/migrations"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func main() {
@@ -26,6 +28,13 @@ func run() error {
 	defer cancel()
 	conn, err := pgx.Connect(ctx, dsn)
 	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return fmt.Errorf("cannot connect to registry database: timed out")
+		}
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) {
+			return fmt.Errorf("cannot connect to registry database: sqlstate %s", pgErr.Code)
+		}
 		return fmt.Errorf("cannot connect to registry database")
 	}
 	defer func() { _ = conn.Close(context.Background()) }()

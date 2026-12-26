@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"log/slog"
 	"time"
 
 	brainv1 "github.com/Md-Shahid-27/agent-registry/api/brain/v1"
@@ -17,15 +19,22 @@ import (
 // BrainService exposes BrainService gRPC and HTTP handlers.
 type BrainService struct {
 	brainv1.UnimplementedBrainServiceServer
-	uc *biz.BrainUsecase
+	uc     *biz.BrainUsecase
+	logger *slog.Logger
 }
 
 // NewBrainService builds a BrainService.
-func NewBrainService(uc *biz.BrainUsecase) *BrainService {
-	return &BrainService{uc: uc}
+func NewBrainService(uc *biz.BrainUsecase, logger *slog.Logger) *BrainService {
+	if logger == nil {
+		logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	}
+	return &BrainService{uc: uc, logger: logger}
 }
 
 func (s *BrainService) CreateBrain(ctx context.Context, req *brainv1.CreateBrainRequest) (*brainv1.Brain, error) {
+	if req == nil {
+		return nil, kerrors.BadRequest("INVALID_ARGUMENT", "Request is required")
+	}
 	headers, err := structToJSONString(req.GetHeadersJson())
 	if err != nil {
 		return nil, kerrors.BadRequest("INVALID_ARGUMENT", "headers_json must be a valid JSON object")
@@ -51,12 +60,15 @@ func (s *BrainService) CreateBrain(ctx context.Context, req *brainv1.CreateBrain
 	// actor comes strictly from authenticated caller context, never from request body.
 	created, err := s.uc.Create(ctx, b, domreg.Actor(ctx))
 	if err != nil {
-		return nil, toBrainKratosError(err)
+		return nil, s.toKratosError(ctx, "create_brain", err)
 	}
 	return brainToProto(created), nil
 }
 
 func (s *BrainService) PutBrain(ctx context.Context, req *brainv1.PutBrainRequest) (*brainv1.Brain, error) {
+	if req == nil {
+		return nil, kerrors.BadRequest("INVALID_ARGUMENT", "Request is required")
+	}
 	headers, err := structToJSONString(req.GetHeadersJson())
 	if err != nil {
 		return nil, kerrors.BadRequest("INVALID_ARGUMENT", "headers_json must be a valid JSON object")
@@ -82,12 +94,15 @@ func (s *BrainService) PutBrain(ctx context.Context, req *brainv1.PutBrainReques
 
 	updated, err := s.uc.Put(ctx, b, domreg.Actor(ctx))
 	if err != nil {
-		return nil, toBrainKratosError(err)
+		return nil, s.toKratosError(ctx, "put_brain", err)
 	}
 	return brainToProto(updated), nil
 }
 
 func (s *BrainService) PatchBrain(ctx context.Context, req *brainv1.PatchBrainRequest) (*brainv1.Brain, error) {
+	if req == nil {
+		return nil, kerrors.BadRequest("INVALID_ARGUMENT", "Request is required")
+	}
 	patch := biz.BrainPatch{
 		Name:           req.Name,
 		Provider:       req.Provider,
@@ -115,23 +130,29 @@ func (s *BrainService) PatchBrain(ctx context.Context, req *brainv1.PatchBrainRe
 
 	updated, err := s.uc.Patch(ctx, req.GetId(), patch, domreg.Actor(ctx))
 	if err != nil {
-		return nil, toBrainKratosError(err)
+		return nil, s.toKratosError(ctx, "patch_brain", err)
 	}
 	return brainToProto(updated), nil
 }
 
 func (s *BrainService) GetBrain(ctx context.Context, req *brainv1.GetBrainRequest) (*brainv1.Brain, error) {
+	if req == nil {
+		return nil, kerrors.BadRequest("INVALID_ARGUMENT", "Request is required")
+	}
 	b, err := s.uc.Get(ctx, req.GetId())
 	if err != nil {
-		return nil, toBrainKratosError(err)
+		return nil, s.toKratosError(ctx, "get_brain", err)
 	}
 	return brainToProto(b), nil
 }
 
 func (s *BrainService) ListBrains(ctx context.Context, req *brainv1.ListBrainsRequest) (*brainv1.ListBrainsResponse, error) {
+	if req == nil {
+		return nil, kerrors.BadRequest("INVALID_ARGUMENT", "Request is required")
+	}
 	items, err := s.uc.List(ctx, req.GetLimit(), req.GetOffset())
 	if err != nil {
-		return nil, toBrainKratosError(err)
+		return nil, s.toKratosError(ctx, "list_brains", err)
 	}
 	out := &brainv1.ListBrainsResponse{
 		Brains: make([]*brainv1.Brain, 0, len(items)),
@@ -143,9 +164,12 @@ func (s *BrainService) ListBrains(ctx context.Context, req *brainv1.ListBrainsRe
 }
 
 func (s *BrainService) DiscardBrain(ctx context.Context, req *brainv1.DiscardBrainRequest) (*brainv1.Brain, error) {
+	if req == nil {
+		return nil, kerrors.BadRequest("INVALID_ARGUMENT", "Request is required")
+	}
 	b, err := s.uc.Discard(ctx, req.GetId(), domreg.Actor(ctx))
 	if err != nil {
-		return nil, toBrainKratosError(err)
+		return nil, s.toKratosError(ctx, "discard_brain", err)
 	}
 	return brainToProto(b), nil
 }
@@ -195,7 +219,13 @@ func jsonStringToStruct(raw string) *structpb.Struct {
 	return st
 }
 
-func toBrainKratosError(err error) error {
+func (s *BrainService) toKratosError(ctx context.Context, op string, err error) error {
+	if errors.Is(err, context.Canceled) {
+		return kerrors.New(499, "CLIENT_CLOSED", "Request canceled")
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return kerrors.GatewayTimeout("DEADLINE_EXCEEDED", "Request timed out")
+	}
 	if errors.Is(err, biz.ErrBrainInvalid) {
 		return kerrors.BadRequest("INVALID_ARGUMENT", err.Error())
 	}
@@ -205,5 +235,10 @@ func toBrainKratosError(err error) error {
 	if errors.Is(err, biz.ErrBrainConflict) {
 		return kerrors.Conflict("CONFLICT", err.Error())
 	}
+	// Never log request payloads or secrets.
+	s.logger.LogAttrs(ctx, slog.LevelError, "brain operation failed",
+		slog.String("op", op),
+		slog.String("error", err.Error()),
+	)
 	return kerrors.InternalServer("INTERNAL_ERROR", "Internal registry error")
 }

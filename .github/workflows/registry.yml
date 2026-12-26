@@ -26,6 +26,9 @@ jobs:
           sqlc-version: '1.29.0'
       - run: sqlc diff && sqlc vet
       - run: make build vet
+      - uses: golangci/golangci-lint-action@v6
+        with:
+          version: v1.64.8
       - run: go test -race -count=1 ./...
       - uses: actions/setup-python@v5
         with:

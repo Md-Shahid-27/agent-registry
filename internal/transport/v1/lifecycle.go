@@ -8,10 +8,16 @@ import (
 )
 
 func (s *Service) ArchiveAgent(ctx context.Context, req *api.ArchiveRequest) (*api.LifecycleState, error) {
+	if req == nil {
+		return nil, api.ErrorInvalidArgument("Request is required")
+	}
 	return s.setArchived(ctx, req, true)
 }
 
 func (s *Service) UnarchiveAgent(ctx context.Context, req *api.ArchiveRequest) (*api.LifecycleState, error) {
+	if req == nil {
+		return nil, api.ErrorInvalidArgument("Request is required")
+	}
 	return s.setArchived(ctx, req, false)
 }
 
@@ -23,6 +29,9 @@ func (s *Service) setArchived(ctx context.Context, req *api.ArchiveRequest, arch
 }
 
 func (s *Service) GetLifecycle(ctx context.Context, req *api.AgentKey) (*api.LifecycleState, error) {
+	if req == nil {
+		return nil, api.ErrorInvalidArgument("Request is required")
+	}
 	archived, err := s.svc.IsArchived(ctx, req.GetAgentId())
 	if err != nil {
 		return nil, ToKratosError(err)
@@ -31,6 +40,9 @@ func (s *Service) GetLifecycle(ctx context.Context, req *api.AgentKey) (*api.Lif
 }
 
 func (s *Service) ListAudit(ctx context.Context, req *api.AuditRequest) (*api.AuditPage, error) {
+	if req == nil {
+		return nil, api.ErrorInvalidArgument("Request is required")
+	}
 	events, err := s.svc.ListAudit(ctx, req.GetAgentId(), req.GetBeforeId(), req.GetLimit())
 	if err != nil {
 		return nil, ToKratosError(err)

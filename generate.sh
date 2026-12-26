@@ -24,7 +24,8 @@ protoc -I. -I"$KRATOS_TP" -I"$PROTOC_INC" \
     --go-http_out=. --go-http_opt=paths=source_relative \
     --go-errors_out=. --go-errors_opt=paths=source_relative \
     api/registry/v1/error_reason.proto \
-    api/registry/v1/registry.proto
+    api/registry/v1/registry.proto \
+    api/brain/v1/brain.proto
 
 # 3. Regenerate the pgx persistence layer from migrations/ and sql/.
 sqlc generate

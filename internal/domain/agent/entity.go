@@ -166,13 +166,6 @@ func (r *Revision) Clone() *Revision {
 	}
 }
 
-// Patch captures a partial configuration update with explicit field mask and presence info.
-type Patch struct {
-	Fields  []string
-	Config  Configuration
-	Present map[string]bool
-}
-
 // IsKnownField reports whether name is a canonical Configuration field name.
 func IsKnownField(name string) bool {
 	switch name {

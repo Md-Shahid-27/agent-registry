@@ -132,22 +132,17 @@ func Build(ctx context.Context, cfg config.Config, version string) (*App, error)
 		cleanups = append(cleanups, pool.Close)
 		repo = repository.NewPostgresRepository(pool)
 
-		gormDB, closeGORM, err := data.OpenGORM(
-			cfg.Storage.DatabaseURL,
-			cfg.Storage.MaxConns,
-			cfg.Storage.MinConns,
-			cfg.Storage.MaxConnLifetime,
-			cfg.Storage.MaxConnIdleTime,
-		)
+		gormDB, closeGORM, err := data.OpenGORMFromPool(ctx, pool)
 		if err != nil {
 			runCleanups()
 			return nil, err
 		}
 		cleanups = append(cleanups, closeGORM)
-		brainSvc = service.NewBrainService(biz.NewBrainUsecase(data.NewBrainRepo(gormDB)))
+		brainSvc = service.NewBrainService(biz.NewBrainUsecase(data.NewBrainRepo(gormDB)), slogger)
 	case "memory":
 		slogger.Warn("using in-memory registry storage; data will not persist across restarts")
 		repo = repository.NewMemoryRepository()
+		brainSvc = service.NewBrainService(biz.NewBrainUsecase(data.NewMemoryBrainRepo()), slogger)
 	default:
 		return nil, fmt.Errorf("unsupported storage driver: %q", cfg.Storage.Driver)
 	}

@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
-	stdlog "log"
 	"runtime"
 	"strconv"
 	"time"
@@ -118,7 +117,7 @@ func safeLogger(logger log.Logger) log.Logger {
 	if logger != nil {
 		return logger
 	}
-	return log.NewStdLogger(stdlog.New(io.Discard, "", 0).Writer())
+	return log.NewStdLogger(io.Discard)
 }
 
 func operationOf(ctx context.Context) string {

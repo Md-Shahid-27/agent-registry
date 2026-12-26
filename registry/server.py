@@ -2,6 +2,7 @@
 
 import os
 import sqlite3
+import stat
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -23,6 +24,8 @@ class Service(registry_pb2_grpc.AgentRegistryServicer):
             context.abort(error.code, str(error))
         except sqlite3.Error:
             context.abort(grpc.StatusCode.UNAVAILABLE, "Registry storage unavailable")
+        except Exception:
+            context.abort(grpc.StatusCode.INTERNAL, "Internal registry error")
 
     def CreateAgent(self, request, context):
         return self.dispatch("CreateAgent", request, context)
@@ -59,17 +62,37 @@ class Service(registry_pb2_grpc.AgentRegistryServicer):
 
 
 def start(path, database):
-    path = Path(path).resolve()
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if path.parent.stat().st_mode & 0o077:
-        raise PermissionError("Use a private socket directory (0700)")
-    server = grpc.server(
-        ThreadPoolExecutor(max_workers=8), options=[("grpc.max_receive_message_length", 131072)]
-    )
-    registry_pb2_grpc.add_AgentRegistryServicer_to_server(Service(Store(Path(database))), server)
-    server.add_insecure_port("unix:" + str(path))
-    server.start()
-    return server
+    old_umask = os.umask(0o077)
+    try:
+        raw_path = Path(os.path.abspath(str(path)))
+        if raw_path.is_symlink():
+            raise PermissionError("Socket path must not be a symlink")
+        path = raw_path.resolve()
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        parent_info = os.lstat(path.parent)
+        if not stat.S_ISDIR(parent_info.st_mode) or stat.S_ISLNK(parent_info.st_mode):
+            raise PermissionError("Socket parent must be a real directory")
+        if parent_info.st_uid != os.getuid():
+            raise PermissionError("Socket parent must be owned by current user")
+        if parent_info.st_mode & 0o077:
+            raise PermissionError("Use a private socket directory (0700)")
+        if path.exists() or path.is_symlink():
+            sock_info = os.lstat(path)
+            if not stat.S_ISSOCK(sock_info.st_mode):
+                raise PermissionError("Socket path exists and is not a unix socket")
+        server = grpc.server(
+            ThreadPoolExecutor(max_workers=8),
+            maximum_concurrent_rpcs=64,
+            options=[("grpc.max_receive_message_length", 131072)],
+        )
+        registry_pb2_grpc.add_AgentRegistryServicer_to_server(Service(Store(Path(database))), server)
+        server.add_insecure_port("unix:" + str(path))
+        server.start()
+        if path.exists():
+            os.chmod(path, 0o600)
+        return server
+    finally:
+        os.umask(old_umask)
 
 
 def main():
