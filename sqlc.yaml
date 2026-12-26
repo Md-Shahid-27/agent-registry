@@ -8,3 +8,5 @@ sql:
         package: persistence
         out: internal/data/persistence
         sql_package: pgx/v5
+        # GORM owns the v2 tables. Generate only models used by sql/ queries.
+        omit_unused_structs: true
