@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	stdhttp "net/http"
 	"sync"
 	"time"
@@ -68,7 +69,7 @@ func NewHTTPServer(
 
 	srv.HandleFunc("/metrics", metrics.ServeHTTP)
 	srv.HandleFunc("/healthz", handleHealthz)
-	srv.HandleFunc("/readyz", handleReadyz(readyFn))
+	srv.HandleFunc("/readyz", handleReadyz(readyFn, cfg.RPCTimeout))
 
 	return srv
 }
@@ -99,7 +100,10 @@ func handleHealthz(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 	writeJSON(w, stdhttp.StatusOK, map[string]string{"status": "ok"})
 }
 
-func handleReadyz(readyFn func(context.Context) error) stdhttp.HandlerFunc {
+func handleReadyz(readyFn func(context.Context) error, timeout time.Duration) stdhttp.HandlerFunc {
+	if timeout <= 0 {
+		timeout = 5 * time.Second
+	}
 	type probe struct {
 		done chan struct{}
 		err  error
@@ -114,12 +118,13 @@ func handleReadyz(readyFn func(context.Context) error) stdhttp.HandlerFunc {
 			return
 		}
 		if readyFn != nil {
-			// Coalesce concurrent /readyz calls into one DB ping without serving stale results.
+			// Coalesce concurrent /readyz calls into one bounded DB ping without serving stale results.
+			// Use a detached bounded context so one caller canceling cannot poison healthy followers.
 			mu.Lock()
 			p := inFlight
 			leader := false
 			if p == nil {
-				p = &probe{done: make(chan struct{})}
+				p = &probe{done: make(chan struct{}), err: errors.New("readyz probe aborted")}
 				inFlight = p
 				leader = true
 			}
@@ -128,12 +133,17 @@ func handleReadyz(readyFn func(context.Context) error) stdhttp.HandlerFunc {
 			if leader {
 				func() {
 					defer func() {
+						if recover() != nil {
+							p.err = errors.New("readyz probe panicked")
+						}
 						mu.Lock()
 						inFlight = nil
 						close(p.done)
 						mu.Unlock()
 					}()
-					p.err = readyFn(r.Context())
+					probeCtx, cancel := context.WithTimeout(context.Background(), timeout)
+					defer cancel()
+					p.err = readyFn(probeCtx)
 				}()
 			} else {
 				select {

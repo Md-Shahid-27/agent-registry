@@ -19,6 +19,19 @@ def build_psql_env(url):
     if parsed.scheme not in {"postgres", "postgresql"}:
         raise SystemExit("DATABASE_URL must be a postgres:// or postgresql:// URI")
     env = os.environ.copy()
+    for stale in (
+        "PGHOST",
+        "PGPORT",
+        "PGUSER",
+        "PGPASSWORD",
+        "PGDATABASE",
+        "PGSSLMODE",
+        "PGSSLROOTCERT",
+        "PGSSLCERT",
+        "PGSSLKEY",
+        "PGOPTIONS",
+    ):
+        env.pop(stale, None)
     if parsed.hostname:
         env["PGHOST"] = parsed.hostname
     if parsed.port:
@@ -31,8 +44,16 @@ def build_psql_env(url):
     if db_name:
         env["PGDATABASE"] = unquote(db_name)
     query = parse_qs(parsed.query)
-    if "sslmode" in query and query["sslmode"]:
-        env["PGSSLMODE"] = query["sslmode"][0]
+    for param, env_key in (
+        ("sslmode", "PGSSLMODE"),
+        ("sslrootcert", "PGSSLROOTCERT"),
+        ("sslcert", "PGSSLCERT"),
+        ("sslkey", "PGSSLKEY"),
+        ("options", "PGOPTIONS"),
+        ("host", "PGHOST"),
+    ):
+        if param in query and query[param]:
+            env[env_key] = query[param][0]
     return env
 
 

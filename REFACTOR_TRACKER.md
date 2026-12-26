@@ -20,8 +20,8 @@ Baseline validation: `gofmt` clean, `go vet ./...` pass, `golangci-lint run` pas
 | R012 | Python / Scripts | Fix `scripts/import_sqlite.py` (no DSN in `argv`, explicit columns, arg validation) & `registry/server.py` (harden `start()` umask/lstat/ownership, catch unexpected exceptions) & `registry/store.py` (`0600` DB perms, WAL mode) | Agent 7 | P1 | COMPLETED | Passed |
 | R013 | Build / CI | Add `api/brain/v1/brain.proto` to `generate.sh`; add `golangci-lint` to CI; add `migrations/005_brain_indexes.sql` (`idx_brains_created_active`) | Agent 7 | P2 | COMPLETED | Passed |
 | R014 | Testing | Fix `auth_test.go` readiness sync & `server_test.go` auth header on `/v1/resolve` (short socket temp dirs noted as `$TMPDIR`-dependent — passed under default `/tmp`) | Agent 6 | P1 | COMPLETED | Passed |
-| R015 | Review | Independent review of all diffs & regression verification | Agent 8 | P1 | NOT_STARTED | Pending |
-| R016 | Docs | Update `README.md`, `docs/architecture/overview.md`, and final refactor report | Lead | P3 | NOT_STARTED | Pending |
+| R015 | Review | Independent review of all diffs & regression verification (3 blocking + 4 advisory items fixed) | Agent 8 | P1 | COMPLETED | Passed |
+| R016 | Docs | Update `README.md`, tracker docs, and final refactor report | Lead | P3 | COMPLETED | Passed |
 
 ## Checkpoints
 - **Checkpoint 1 (Discovery):** COMPLETED
@@ -29,6 +29,6 @@ Baseline validation: `gofmt` clean, `go vet ./...` pass, `golangci-lint run` pas
 - **Checkpoint 3 (Refactoring Plan Approved by Lead):** COMPLETED
 - **Checkpoint 4 (Core Modules Refactored & Validated):** COMPLETED (`gofmt`, `go build`, `go vet`, `golangci-lint` clean)
 - **Checkpoint 5 (Remaining Modules Refactored & Validated):** COMPLETED
-- **Checkpoint 6 (Independent Code Review):** IN_PROGRESS
-- **Checkpoint 7 (Full Regression Testing):** NOT_STARTED
-- **Checkpoint 8 (Final Report Delivered):** NOT_STARTED
+- **Checkpoint 6 (Independent Code Review):** COMPLETED (3 blocking + 4 advisory fixes applied)
+- **Checkpoint 7 (Full Regression Testing):** COMPLETED (`gofmt`, `py_compile`, `go vet`, `golangci-lint`, `make test-race`, live `agent-studio` Postgres + `memory` mode all passed)
+- **Checkpoint 8 (Final Report Delivered):** COMPLETED

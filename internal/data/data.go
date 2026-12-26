@@ -40,14 +40,16 @@ func OpenGORMFromPool(ctx context.Context, pool *pgxpool.Pool) (*gorm.DB, func()
 	db, err := gorm.Open(postgres.New(postgres.Config{Conn: sqlDB}), &gorm.Config{
 		Logger:                 logger.Default.LogMode(logger.Silent),
 		SkipDefaultTransaction: true,
-		PrepareStmt:            true,
+		PrepareStmt:            false, // OpenDBFromPool uses MaxIdleConns(0); rely on pgx's statement cache.
 	})
 	if err != nil {
 		_ = sqlDB.Close()
 		return nil, nil, fmt.Errorf("data: failed to initialize gorm over shared pool")
 	}
 
-	if err := VerifyV2Schema(ctx, db); err != nil {
+	verifyCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := VerifyV2Schema(verifyCtx, db); err != nil {
 		_ = sqlDB.Close()
 		return nil, nil, err
 	}

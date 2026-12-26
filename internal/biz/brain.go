@@ -319,18 +319,18 @@ func validateUUID(id string) error {
 
 var (
 	authKeyRefPattern  = regexp.MustCompile(`^[A-Za-z0-9_.:/-]{0,128}$`)
-	placeholderPattern = regexp.MustCompile(`^(\$\{?[A-Za-z_][A-Za-z0-9_]*\}?|\{\{[A-Za-z0-9_.-]+\}\})$`)
+	placeholderPattern = regexp.MustCompile(`^(\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\{\{[A-Za-z0-9_.-]+\}\})$`)
 	rawKeyPatterns     = []*regexp.Regexp{
-		regexp.MustCompile(`sk-[A-Za-z0-9_-]{16,}`),
-		regexp.MustCompile(`gsk_[A-Za-z0-9]{20,}`),
-		regexp.MustCompile(`AIza[0-9A-Za-z_-]{20,}`),
-		regexp.MustCompile(`ghp_[A-Za-z0-9]{20,}`),
-		regexp.MustCompile(`AKIA[0-9A-Z]{16}`),
+		regexp.MustCompile(`\bsk-[A-Za-z0-9_-]{16,}`),
+		regexp.MustCompile(`\bgsk_[A-Za-z0-9]{20,}`),
+		regexp.MustCompile(`\bAIza[0-9A-Za-z_-]{20,}`),
+		regexp.MustCompile(`\bghp_[A-Za-z0-9]{20,}`),
+		regexp.MustCompile(`\bAKIA[0-9A-Z]{16}`),
 	}
 	// Matches header name: value, including quoted values like Authorization: "token".
 	authHeaderInCurl = regexp.MustCompile(`(?i)\b(authorization|proxy-authorization|x-api-key|api-key|x-goog-api-key|x-auth-token|x-api-token|x-access-token|x-anthropic-api-key|x-openai-api-key|cookie)\s*:\s*("([^"]*)"|'([^']*)'|([^\r\n"']+))`)
-	basicAuthInCurl  = regexp.MustCompile(`(?i)(^|\s)(-u|--user|-U|--proxy-user|--oauth2-bearer)\s+\S+`)
-	urlUserInfoCurl  = regexp.MustCompile(`(?i)https?://[^/\s:@]+:[^/\s@]+@`)
+	basicAuthInCurl  = regexp.MustCompile(`(?i)(^|\s)((-u|--user|-U|--proxy-user|--oauth2-bearer)(\s+|=)\S+|-u\S+)`)
+	urlUserInfoCurl  = regexp.MustCompile(`(?i)(https?://)[^/\s@]+@`)
 	queryParamInCurl = regexp.MustCompile(`(?i)([?&](?:key|api_key|apikey|token|access_token|auth|authorization|secret|password|client_secret|sig|signature)=)([^&\s"']+)`)
 )
 
@@ -534,7 +534,8 @@ func scrubBrain(b *Brain) *Brain {
 	for _, pat := range rawKeyPatterns {
 		out.CurlTemplate = pat.ReplaceAllString(out.CurlTemplate, "[REDACTED]")
 	}
-	out.CurlTemplate = urlUserInfoCurl.ReplaceAllString(out.CurlTemplate, "https://[REDACTED]@")
+	out.CurlTemplate = urlUserInfoCurl.ReplaceAllString(out.CurlTemplate, "${1}[REDACTED]@")
+	out.CurlTemplate = basicAuthInCurl.ReplaceAllString(out.CurlTemplate, "${1}[REDACTED]")
 	out.CurlTemplate = authHeaderInCurl.ReplaceAllStringFunc(out.CurlTemplate, func(match string) string {
 		name, val := headerMatchValue(match)
 		if isPlaceholder(val) {

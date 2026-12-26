@@ -64,7 +64,10 @@ class Service(registry_pb2_grpc.AgentRegistryServicer):
 def start(path, database):
     old_umask = os.umask(0o077)
     try:
-        path = Path(path).resolve()
+        raw_path = Path(os.path.abspath(str(path)))
+        if raw_path.is_symlink():
+            raise PermissionError("Socket path must not be a symlink")
+        path = raw_path.resolve()
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         parent_info = os.lstat(path.parent)
         if not stat.S_ISDIR(parent_info.st_mode) or stat.S_ISLNK(parent_info.st_mode):
