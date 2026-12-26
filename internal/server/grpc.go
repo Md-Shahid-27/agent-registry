@@ -11,9 +11,11 @@ import (
 	kgrpc "github.com/go-kratos/kratos/v2/transport/grpc"
 	stdgrpc "google.golang.org/grpc"
 
+	brainv1 "github.com/Md-Shahid-27/agent-registry/api/brain/v1"
 	apiv1 "github.com/Md-Shahid-27/agent-registry/api/registry/v1"
 	"github.com/Md-Shahid-27/agent-registry/internal/config"
 	"github.com/Md-Shahid-27/agent-registry/internal/middleware"
+	"github.com/Md-Shahid-27/agent-registry/internal/service"
 	"github.com/Md-Shahid-27/agent-registry/internal/transport/compat"
 	v1transport "github.com/Md-Shahid-27/agent-registry/internal/transport/v1"
 	api "github.com/Md-Shahid-27/agent-registry/registry_api"
@@ -55,6 +57,13 @@ func baseGRPCOptions(cfg config.ServerConfig, logger log.Logger, metrics *middle
 		opts = append(opts, kgrpc.Options(stdgrpc.MaxRecvMsgSize(cfg.MaxRecvMsgBytes)))
 	}
 	return opts
+}
+
+// RegisterBrainGRPC attaches the v2 BrainService gRPC handlers to srv.
+func RegisterBrainGRPC(srv *kgrpc.Server, brainSvc *service.BrainService) {
+	if srv != nil && brainSvc != nil {
+		brainv1.RegisterBrainServiceServer(srv, brainSvc)
+	}
 }
 
 func buildGRPCServer(

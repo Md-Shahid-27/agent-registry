@@ -9,9 +9,11 @@ import (
 	"github.com/go-kratos/kratos/v2/log"
 	khttp "github.com/go-kratos/kratos/v2/transport/http"
 
+	brainv1 "github.com/Md-Shahid-27/agent-registry/api/brain/v1"
 	apiv1 "github.com/Md-Shahid-27/agent-registry/api/registry/v1"
 	"github.com/Md-Shahid-27/agent-registry/internal/config"
 	"github.com/Md-Shahid-27/agent-registry/internal/middleware"
+	"github.com/Md-Shahid-27/agent-registry/internal/service"
 	v1transport "github.com/Md-Shahid-27/agent-registry/internal/transport/v1"
 )
 
@@ -53,6 +55,13 @@ func NewHTTPServer(
 	srv.HandleFunc("/readyz", handleReadyz(readyFn))
 
 	return srv
+}
+
+// RegisterBrainHTTP attaches the v2 BrainService HTTP handlers to srv.
+func RegisterBrainHTTP(srv *khttp.Server, brainSvc *service.BrainService) {
+	if srv != nil && brainSvc != nil {
+		brainv1.RegisterBrainServiceHTTPServer(srv, brainSvc)
+	}
 }
 
 func maxBodySizeFilter(limit int64) khttp.FilterFunc {

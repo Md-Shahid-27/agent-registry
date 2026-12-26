@@ -28,7 +28,7 @@ make lint
 Apply migrations and start the server:
 
 ```sh
-export DATABASE_URL="postgres://user:pass@localhost:5432/agent_registry?sslmode=disable"
+export DATABASE_URL="postgres://user:pass@localhost:5432/agent-studio?sslmode=disable"
 export AGENT_MODELS="example-model,second-model"
 export AGENT_REGISTRY_SOCKET="$PWD/run/agent-registry.sock"
 make migrate
@@ -112,7 +112,7 @@ For the shared Python runtime contract, install `grpcio-tools==1.86.1` in a deve
 Use [scripts/import_sqlite.py](scripts/import_sqlite.py) to import an existing SQLite registry database into an empty, migrated PostgreSQL database:
 
 ```sh
-export DATABASE_URL="postgres://..."
+export DATABASE_URL="postgres://user:pass@localhost:5432/agent-studio?sslmode=disable"
 python3 scripts/import_sqlite.py path/to/agents.db
 ```
 
