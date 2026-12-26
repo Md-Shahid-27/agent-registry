@@ -1,5 +1,6 @@
 """Transactional SQLite storage for immutable configurations and system bindings."""
 
+import os
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -52,7 +53,9 @@ class Store:
         self.path = path
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with closing(sqlite3.connect(path)) as db:
+            db.execute("PRAGMA journal_mode=WAL")
             db.executescript(SCHEMA)
+        os.chmod(path, 0o600)
 
     def execute(self, method, request):
         with closing(sqlite3.connect(self.path, timeout=3)) as db, db:

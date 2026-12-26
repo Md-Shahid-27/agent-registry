@@ -339,7 +339,7 @@ func (tx *memoryTx) AdvanceHead(ctx context.Context, agentID string) error {
 		return domerr.NotFound(domerr.ReasonAgentNotFound, "Agent not found")
 	}
 	if v == agent.MaxVersion {
-		return domerr.FailedPrecondition(domerr.ReasonVersionLimit, "Maximum version reached")
+		return domerr.ResourceExhausted(domerr.ReasonVersionLimit, "Maximum version reached")
 	}
 	tx.heads[agentID] = v + 1
 	return nil

@@ -230,5 +230,7 @@ CREATE INDEX idx_tc_scen_scenario_active
     ON agent_testcase_scenarios(scenario_id, sort_order) WHERE discarded = 'N';
 CREATE INDEX idx_conversations_agent_active
     ON agent_conversations(agent_id, created_at DESC) WHERE discarded = 'N';
+CREATE INDEX idx_brains_created_active
+    ON brains(created_at DESC, id DESC) WHERE discarded = 'N';
 CREATE INDEX idx_v2_audit_entity
     ON registry_v2_audit(entity_type, entity_id, id DESC);

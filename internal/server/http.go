@@ -5,6 +5,8 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	stdhttp "net/http"
+	"sync"
+	"time"
 
 	"github.com/go-kratos/kratos/v2/log"
 	khttp "github.com/go-kratos/kratos/v2/transport/http"
@@ -34,10 +36,13 @@ func NewHTTPServer(
 		maxBody = defaultHTTPMaxBodyBytes
 	}
 
+	if metrics == nil {
+		metrics = new(middleware.Metrics)
+	}
 	auth := networkAuth{tokens: cfg.Tokens}
 	opts := []khttp.ServerOption{
 		khttp.Address(cfg.HTTP.Addr),
-		khttp.Timeout(cfg.RPCTimeout),
+		khttp.Timeout(0), // Enforced by middleware.Timeout so shorter caller deadlines survive cleanly.
 		khttp.Middleware(metrics.Chain(logger, cfg.RPCTimeout)...),
 		khttp.Filter(auth.httpFilter, maxBodySizeFilter(int64(maxBody))),
 	}
@@ -46,6 +51,17 @@ func NewHTTPServer(
 		opts = append(opts, khttp.TLSConfig(networkTLS.Clone()))
 	}
 	srv := khttp.NewServer(opts...)
+	// Protect against Slowloris / stalled connections at the net/http layer.
+	if srv.Server != nil {
+		readTimeout := cfg.RPCTimeout + 5*time.Second
+		if readTimeout <= 0 {
+			readTimeout = 10 * time.Second
+		}
+		srv.Server.ReadHeaderTimeout = 5 * time.Second
+		srv.Server.ReadTimeout = readTimeout
+		srv.Server.WriteTimeout = readTimeout
+		srv.Server.IdleTimeout = 60 * time.Second
+	}
 	if v1Svc != nil {
 		apiv1.RegisterAgentRegistryHTTPServer(srv, v1Svc)
 	}
@@ -84,13 +100,51 @@ func handleHealthz(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 }
 
 func handleReadyz(readyFn func(context.Context) error) stdhttp.HandlerFunc {
+	type probe struct {
+		done chan struct{}
+		err  error
+	}
+	var (
+		mu       sync.Mutex
+		inFlight *probe
+	)
 	return func(w stdhttp.ResponseWriter, r *stdhttp.Request) {
 		if r.Method != stdhttp.MethodGet && r.Method != stdhttp.MethodHead {
 			w.WriteHeader(stdhttp.StatusMethodNotAllowed)
 			return
 		}
 		if readyFn != nil {
-			if err := readyFn(r.Context()); err != nil {
+			// Coalesce concurrent /readyz calls into one DB ping without serving stale results.
+			mu.Lock()
+			p := inFlight
+			leader := false
+			if p == nil {
+				p = &probe{done: make(chan struct{})}
+				inFlight = p
+				leader = true
+			}
+			mu.Unlock()
+
+			if leader {
+				func() {
+					defer func() {
+						mu.Lock()
+						inFlight = nil
+						close(p.done)
+						mu.Unlock()
+					}()
+					p.err = readyFn(r.Context())
+				}()
+			} else {
+				select {
+				case <-p.done:
+				case <-r.Context().Done():
+					writeJSON(w, stdhttp.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
+					return
+				}
+			}
+
+			if p.err != nil {
 				writeJSON(w, stdhttp.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
 				return
 			}
