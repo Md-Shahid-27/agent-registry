@@ -74,7 +74,7 @@ type LogConfig struct {
 	Format string `yaml:"format"`
 }
 
-// Default returns safe default configuration values matching configs/config.yaml.
+// Default returns safe default configuration values matching configs/config.example.yaml.
 func Default() Config {
 	return Config{
 		Server: ServerConfig{
@@ -118,6 +118,14 @@ func Load(path string) (Config, error) {
 
 	if path == "" {
 		path = os.Getenv("AGENT_REGISTRY_CONFIG")
+	}
+	// A missing local override is normal on a fresh checkout.
+	// An explicit configuration path must always be readable.
+	if path == "" {
+		const local = "configs/config.yaml"
+		if _, err := os.Stat(local); !errors.Is(err, os.ErrNotExist) {
+			path = local
+		}
 	}
 	if path != "" {
 		if err := decodeYAMLFile(path, &cfg); err != nil {

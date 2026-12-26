@@ -52,7 +52,7 @@ export AGENT_REGISTRY_SOCKET="$PWD/run/agent-registry.sock"
 
 ### Configuration
 
-Defaults live in [configs/config.yaml](configs/config.yaml). Pass a custom YAML file with `AGENT_REGISTRY_CONFIG=/path/to/config.yaml`. Environment variables override YAML values:
+[configs/config.example.yaml](configs/config.example.yaml) documents the built-in defaults. Copy it to the ignored `configs/config.yaml` in the registry working directory for local overrides. Set `AGENT_REGISTRY_CONFIG` to select a different file. Environment variables override YAML values. Set `catalog.models` to the model IDs your worker can serve. Keep provider credentials in the model worker and use only key references in brain records.
 
 | Variable | Purpose | Default |
 |---|---|---|

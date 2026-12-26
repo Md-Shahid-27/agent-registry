@@ -13,3 +13,7 @@ out/
 !.env.example
 local.yaml
 /bin/
+
+# Private registry settings
+/configs/config.yaml
+secret.api

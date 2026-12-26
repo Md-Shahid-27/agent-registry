@@ -63,9 +63,9 @@ func TestLoadRepoDefaultConfigYAML(t *testing.T) {
 	clearConfigEnv(t)
 	t.Setenv("REGISTRY_STORAGE_DRIVER", DriverMemory)
 
-	cfg, err := Load(filepath.Join("..", "..", "configs", "config.yaml"))
+	cfg, err := Load(filepath.Join("..", "..", "configs", "config.example.yaml"))
 	if err != nil {
-		t.Fatalf("Load configs/config.yaml failed: %v", err)
+		t.Fatalf("Load configs/config.example.yaml failed: %v", err)
 	}
 	def := Default()
 	def.Storage.Driver = DriverMemory
@@ -403,4 +403,28 @@ func writeTempYAML(t *testing.T, content string) string {
 		t.Fatalf("write temp config: %v", err)
 	}
 	return path
+}
+
+func TestPrivateConfigOverride(t *testing.T) {
+	clearConfigEnv(t)
+	t.Chdir(t.TempDir())
+	t.Setenv("REGISTRY_STORAGE_DRIVER", DriverMemory)
+	if _, err := Load(""); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir("configs", 0700); err != nil {
+		t.Fatal(err)
+	}
+	data := []byte("catalog:\n  models: [local-model]\n")
+	if err := os.WriteFile("configs/config.yaml", data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load("")
+	if err != nil || !slices.Equal(cfg.Catalog.Models, []string{"local-model"}) {
+		t.Fatal("local model allowlist was not loaded", err)
+	}
+	t.Setenv("AGENT_REGISTRY_CONFIG", "missing.yaml")
+	if _, err := Load(""); err == nil {
+		t.Fatal("missing explicit file should fail")
+	}
 }
