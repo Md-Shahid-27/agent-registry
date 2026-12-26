@@ -1,0 +1,127 @@
+syntax = "proto3";
+
+package agents.brain.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+
+option go_package = "github.com/Md-Shahid-27/agent-registry/api/brain/v1;brainv1";
+
+// BrainService manages reusable LLM / model endpoint definitions.
+// No DELETE endpoint exists; discarding sets discarded = 'Y'.
+service BrainService {
+  rpc CreateBrain(CreateBrainRequest) returns (Brain) {
+    option (google.api.http) = {
+      post: "/v1/brains"
+      body: "*"
+    };
+  }
+
+  rpc PutBrain(PutBrainRequest) returns (Brain) {
+    option (google.api.http) = {
+      put: "/v1/brains/{id}"
+      body: "*"
+    };
+  }
+
+  rpc PatchBrain(PatchBrainRequest) returns (Brain) {
+    option (google.api.http) = {
+      patch: "/v1/brains/{id}"
+      body: "*"
+    };
+  }
+
+  rpc GetBrain(GetBrainRequest) returns (Brain) {
+    option (google.api.http) = {
+      get: "/v1/brains/{id}"
+    };
+  }
+
+  rpc ListBrains(ListBrainsRequest) returns (ListBrainsResponse) {
+    option (google.api.http) = {
+      get: "/v1/brains"
+    };
+  }
+
+  rpc DiscardBrain(DiscardBrainRequest) returns (Brain) {
+    option (google.api.http) = {
+      patch: "/v1/brains/{id}/discard"
+      body: "*"
+    };
+  }
+}
+
+message Brain {
+  string id = 1;
+  string name = 2;
+  string provider = 3;
+  string model_name = 4;
+  string curl_template = 5;
+  string endpoint_url = 6;
+  string http_method = 7;
+  google.protobuf.Struct headers_json = 8;
+  string auth_key_ref = 9;
+  google.protobuf.Struct default_params = 10;
+  int32 timeout_seconds = 11;
+  string discarded = 12;
+  string created_at = 13;
+  string updated_at = 14;
+}
+
+message CreateBrainRequest {
+  string name = 1;
+  string provider = 2;
+  string model_name = 3;
+  string curl_template = 4;
+  string endpoint_url = 5;
+  string http_method = 6;
+  google.protobuf.Struct headers_json = 7;
+  string auth_key_ref = 8;
+  google.protobuf.Struct default_params = 9;
+  int32 timeout_seconds = 10;
+}
+
+message PutBrainRequest {
+  string id = 1;
+  string name = 2;
+  string provider = 3;
+  string model_name = 4;
+  string curl_template = 5;
+  string endpoint_url = 6;
+  string http_method = 7;
+  google.protobuf.Struct headers_json = 8;
+  string auth_key_ref = 9;
+  google.protobuf.Struct default_params = 10;
+  int32 timeout_seconds = 11;
+}
+
+message PatchBrainRequest {
+  string id = 1;
+  optional string name = 2;
+  optional string provider = 3;
+  optional string model_name = 4;
+  optional string curl_template = 5;
+  optional string endpoint_url = 6;
+  optional string http_method = 7;
+  google.protobuf.Struct headers_json = 8;
+  optional string auth_key_ref = 9;
+  google.protobuf.Struct default_params = 10;
+  optional int32 timeout_seconds = 11;
+}
+
+message GetBrainRequest {
+  string id = 1;
+}
+
+message ListBrainsRequest {
+  int32 limit = 1;
+  int32 offset = 2;
+}
+
+message ListBrainsResponse {
+  repeated Brain brains = 1;
+}
+
+message DiscardBrainRequest {
+  string id = 1;
+}

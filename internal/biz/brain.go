@@ -1,0 +1,599 @@
+// Package biz contains simple, readable business rules for Agent Registry v2 modules.
+package biz
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/url"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+// Shared sentinel errors mapped to HTTP/gRPC status codes by the service layer.
+var (
+	ErrBrainNotFound = errors.New("brain not found")
+	ErrBrainConflict = errors.New("brain conflict")
+	ErrBrainInvalid  = errors.New("invalid brain")
+)
+
+const (
+	DiscardedNo  = "N"
+	DiscardedYes = "Y"
+
+	defaultBrainHTTPMethod = "POST"
+	defaultBrainTimeoutSec = 60
+	defaultListLimit       = 50
+	maxListLimit           = 100
+)
+
+// Brain is the domain representation of a row in the brains table.
+type Brain struct {
+	ID             string
+	Name           string
+	Provider       string
+	ModelName      string
+	CurlTemplate   string
+	EndpointURL    string
+	HTTPMethod     string
+	HeadersJSON    string
+	AuthKeyRef     string
+	DefaultParams  string
+	TimeoutSeconds int32
+	Discarded      string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+// BrainPatch holds optional fields for PATCH /v1/brains/{id}.
+// Nil means "not provided in the request".
+type BrainPatch struct {
+	Name           *string
+	Provider       *string
+	ModelName      *string
+	CurlTemplate   *string
+	EndpointURL    *string
+	HTTPMethod     *string
+	HeadersJSON    *string
+	AuthKeyRef     *string
+	DefaultParams  *string
+	TimeoutSeconds *int32
+}
+
+// BrainRepo defines the storage operations implemented by internal/data/brain.go.
+type BrainRepo interface {
+	Create(ctx context.Context, b *Brain, actor string) (*Brain, error)
+	Put(ctx context.Context, b *Brain, actor string) (*Brain, error)
+	Patch(ctx context.Context, id string, updates map[string]any, actor string) (*Brain, error)
+	Get(ctx context.Context, id string) (*Brain, error)
+	List(ctx context.Context, limit int, offset int) ([]*Brain, error)
+	Discard(ctx context.Context, id string, actor string) (*Brain, error)
+}
+
+// BrainUsecase applies validation, secret protection, and default values.
+type BrainUsecase struct {
+	repo BrainRepo
+}
+
+// NewBrainUsecase builds a BrainUsecase.
+func NewBrainUsecase(repo BrainRepo) *BrainUsecase {
+	return &BrainUsecase{repo: repo}
+}
+
+func (uc *BrainUsecase) Create(ctx context.Context, b *Brain, actor string) (*Brain, error) {
+	if b.HTTPMethod == "" {
+		b.HTTPMethod = defaultBrainHTTPMethod
+	}
+	if b.TimeoutSeconds == 0 {
+		b.TimeoutSeconds = defaultBrainTimeoutSec
+	}
+	if b.HeadersJSON == "" {
+		b.HeadersJSON = "{}"
+	}
+	if b.DefaultParams == "" {
+		b.DefaultParams = "{}"
+	}
+	if err := validateBrain(b); err != nil {
+		return nil, err
+	}
+	created, err := uc.repo.Create(ctx, b, actor)
+	if err != nil {
+		return nil, err
+	}
+	return scrubBrain(created), nil
+}
+
+func (uc *BrainUsecase) Put(ctx context.Context, b *Brain, actor string) (*Brain, error) {
+	if err := validateUUID(b.ID); err != nil {
+		return nil, err
+	}
+	if b.HTTPMethod == "" {
+		b.HTTPMethod = defaultBrainHTTPMethod
+	}
+	if b.HeadersJSON == "" {
+		b.HeadersJSON = "{}"
+	}
+	if b.DefaultParams == "" {
+		b.DefaultParams = "{}"
+	}
+	if err := validateBrain(b); err != nil {
+		return nil, err
+	}
+	updated, err := uc.repo.Put(ctx, b, actor)
+	if err != nil {
+		return nil, err
+	}
+	return scrubBrain(updated), nil
+}
+
+func (uc *BrainUsecase) Patch(ctx context.Context, id string, p BrainPatch, actor string) (*Brain, error) {
+	if err := validateUUID(id); err != nil {
+		return nil, err
+	}
+
+	updates := map[string]any{}
+
+	if p.Name != nil {
+		name := strings.TrimSpace(*p.Name)
+		if name == "" {
+			return nil, invalidBrain("name cannot be empty")
+		}
+		updates["name"] = name
+	}
+	if p.Provider != nil {
+		provider := strings.TrimSpace(*p.Provider)
+		if provider == "" {
+			return nil, invalidBrain("provider cannot be empty")
+		}
+		updates["provider"] = provider
+	}
+	if p.ModelName != nil {
+		modelName := strings.TrimSpace(*p.ModelName)
+		if modelName == "" {
+			return nil, invalidBrain("model_name cannot be empty")
+		}
+		updates["model_name"] = modelName
+	}
+	if p.CurlTemplate != nil {
+		curl := strings.TrimSpace(*p.CurlTemplate)
+		if curl == "" {
+			return nil, invalidBrain("curl_template cannot be empty")
+		}
+		if err := rejectCurlSecrets(curl); err != nil {
+			return nil, err
+		}
+		updates["curl_template"] = curl
+	}
+	if p.EndpointURL != nil {
+		endpoint := strings.TrimSpace(*p.EndpointURL)
+		if err := validateEndpointURL(endpoint); err != nil {
+			return nil, err
+		}
+		updates["endpoint_url"] = endpoint
+	}
+	if p.HTTPMethod != nil {
+		method := strings.ToUpper(strings.TrimSpace(*p.HTTPMethod))
+		if err := validateHTTPMethod(method); err != nil {
+			return nil, err
+		}
+		updates["http_method"] = method
+	}
+	if p.HeadersJSON != nil {
+		if err := validateHeadersJSON(*p.HeadersJSON); err != nil {
+			return nil, err
+		}
+		updates["headers_json"] = *p.HeadersJSON
+	}
+	if p.AuthKeyRef != nil {
+		updates["auth_key_ref"] = strings.TrimSpace(*p.AuthKeyRef)
+	}
+	if p.DefaultParams != nil {
+		if err := validateDefaultParams(*p.DefaultParams); err != nil {
+			return nil, err
+		}
+		updates["default_params"] = *p.DefaultParams
+	}
+	if p.TimeoutSeconds != nil {
+		if *p.TimeoutSeconds <= 0 {
+			return nil, invalidBrain("timeout_seconds must be greater than 0")
+		}
+		updates["timeout_seconds"] = *p.TimeoutSeconds
+	}
+
+	if len(updates) == 0 {
+		return nil, invalidBrain("provide at least one field to patch")
+	}
+
+	updated, err := uc.repo.Patch(ctx, id, updates, actor)
+	if err != nil {
+		return nil, err
+	}
+	return scrubBrain(updated), nil
+}
+
+func (uc *BrainUsecase) Get(ctx context.Context, id string) (*Brain, error) {
+	if err := validateUUID(id); err != nil {
+		return nil, err
+	}
+	b, err := uc.repo.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	return scrubBrain(b), nil
+}
+
+func (uc *BrainUsecase) List(ctx context.Context, limit int32, offset int32) ([]*Brain, error) {
+	if limit < 0 || limit > maxListLimit {
+		return nil, invalidBrain("limit must be between 0 and 100")
+	}
+	if offset < 0 {
+		return nil, invalidBrain("offset cannot be negative")
+	}
+	pageSize := int(limit)
+	if pageSize == 0 {
+		pageSize = defaultListLimit
+	}
+	items, err := uc.repo.List(ctx, pageSize, int(offset))
+	if err != nil {
+		return nil, err
+	}
+	for i := range items {
+		items[i] = scrubBrain(items[i])
+	}
+	return items, nil
+}
+
+func (uc *BrainUsecase) Discard(ctx context.Context, id string, actor string) (*Brain, error) {
+	if err := validateUUID(id); err != nil {
+		return nil, err
+	}
+	discarded, err := uc.repo.Discard(ctx, id, actor)
+	if err != nil {
+		return nil, err
+	}
+	return scrubBrain(discarded), nil
+}
+
+func validateBrain(b *Brain) error {
+	b.Name = strings.TrimSpace(b.Name)
+	b.Provider = strings.TrimSpace(b.Provider)
+	b.ModelName = strings.TrimSpace(b.ModelName)
+	b.CurlTemplate = strings.TrimSpace(b.CurlTemplate)
+	b.EndpointURL = strings.TrimSpace(b.EndpointURL)
+	b.HTTPMethod = strings.ToUpper(strings.TrimSpace(b.HTTPMethod))
+	b.AuthKeyRef = strings.TrimSpace(b.AuthKeyRef)
+
+	if b.Name == "" {
+		return invalidBrain("name is required")
+	}
+	if b.Provider == "" {
+		return invalidBrain("provider is required")
+	}
+	if b.ModelName == "" {
+		return invalidBrain("model_name is required")
+	}
+	if b.CurlTemplate == "" {
+		return invalidBrain("curl_template is required")
+	}
+	if err := rejectCurlSecrets(b.CurlTemplate); err != nil {
+		return err
+	}
+	if err := validateEndpointURL(b.EndpointURL); err != nil {
+		return err
+	}
+	if err := validateHTTPMethod(b.HTTPMethod); err != nil {
+		return err
+	}
+	if err := validateHeadersJSON(b.HeadersJSON); err != nil {
+		return err
+	}
+	if err := validateDefaultParams(b.DefaultParams); err != nil {
+		return err
+	}
+	if b.TimeoutSeconds <= 0 {
+		return invalidBrain("timeout_seconds must be greater than 0")
+	}
+	return nil
+}
+
+func validateUUID(id string) error {
+	if _, err := uuid.Parse(strings.TrimSpace(id)); err != nil {
+		return invalidBrain("id must be a valid UUID")
+	}
+	return nil
+}
+
+func validateEndpointURL(raw string) error {
+	parsed, err := url.Parse(raw)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return invalidBrain("endpoint_url must be a valid http or https URL")
+	}
+	if parsed.User != nil {
+		return invalidBrain("endpoint_url must not contain credentials")
+	}
+	if containsRawKeyPattern(raw) {
+		return invalidBrain("endpoint_url must not contain raw API keys; use a placeholder like $API_KEY")
+	}
+	for param, values := range parsed.Query() {
+		if isSensitiveParam(param) {
+			for _, v := range values {
+				if !isPlaceholder(v) {
+					return invalidBrain(fmt.Sprintf("endpoint_url query param %q must use a placeholder like $API_KEY", param))
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func isSensitiveParam(name string) bool {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "key", "api_key", "apikey", "token", "access_token", "auth", "authorization", "secret", "password", "client_secret", "sig", "signature":
+		return true
+	default:
+		return false
+	}
+}
+
+func validateDefaultParams(raw string) error {
+	var parsed any
+	if err := json.Unmarshal([]byte(raw), &parsed); err != nil {
+		return invalidBrain("default_params must be valid JSON")
+	}
+	return checkJSONForSecrets("default_params", parsed)
+}
+
+func checkJSONForSecrets(path string, val any) error {
+	switch v := val.(type) {
+	case string:
+		if containsRawKeyPattern(v) {
+			return invalidBrain(fmt.Sprintf("%s must not contain a raw API key", path))
+		}
+	case map[string]any:
+		for k, item := range v {
+			fieldPath := path + "." + k
+			if isSensitiveParam(k) || isSensitiveHeader(k) {
+				if strVal, ok := item.(string); !ok || !isPlaceholder(strVal) {
+					return invalidBrain(fmt.Sprintf("%s must use a placeholder like $API_KEY", fieldPath))
+				}
+			}
+			if err := checkJSONForSecrets(fieldPath, item); err != nil {
+				return err
+			}
+		}
+	case []any:
+		for i, item := range v {
+			if err := checkJSONForSecrets(fmt.Sprintf("%s[%d]", path, i), item); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func validateHTTPMethod(method string) error {
+	switch method {
+	case "GET", "POST", "PUT", "PATCH":
+		return nil
+	default:
+		return invalidBrain("http_method must be GET, POST, PUT, or PATCH")
+	}
+}
+
+var (
+	rawKeyPatterns = []*regexp.Regexp{
+		regexp.MustCompile(`sk-[A-Za-z0-9_-]{16,}`),
+		regexp.MustCompile(`gsk_[A-Za-z0-9]{20,}`),
+		regexp.MustCompile(`AIza[0-9A-Za-z_-]{20,}`),
+		regexp.MustCompile(`ghp_[A-Za-z0-9]{20,}`),
+		regexp.MustCompile(`AKIA[0-9A-Z]{16}`),
+	}
+	authHeaderInCurl = regexp.MustCompile(`(?i)(authorization|x-api-key|api-key|x-goog-api-key)\s*:\s*([^\r\n"']+)`)
+	basicAuthInCurl  = regexp.MustCompile(`(?i)(^|\s)(-u|--user)\s+\S+`)
+	queryParamInCurl = regexp.MustCompile(`(?i)([?&](?:key|api_key|apikey|token|access_token|auth|authorization|secret|password|client_secret|sig|signature)=)([^&\s"']+)`)
+)
+
+func isSensitiveHeader(name string) bool {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "authorization", "proxy-authorization", "x-api-key", "api-key", "x-goog-api-key", "cookie":
+		return true
+	default:
+		return false
+	}
+}
+
+// isPlaceholder allows empty values or env-var templates like "$API_KEY", "${API_KEY}", "Bearer $API_KEY".
+func isPlaceholder(value string) bool {
+	v := strings.TrimSpace(value)
+	if v == "" {
+		return true
+	}
+	if strings.HasPrefix(strings.ToLower(v), "bearer ") {
+		v = strings.TrimSpace(v[7:])
+	}
+	return strings.HasPrefix(v, "$") || (strings.HasPrefix(v, "{{") && strings.HasSuffix(v, "}}"))
+}
+
+func containsRawKeyPattern(text string) bool {
+	for _, pat := range rawKeyPatterns {
+		if pat.MatchString(text) {
+			return true
+		}
+	}
+	return false
+}
+
+func rejectCurlSecrets(curl string) error {
+	if containsRawKeyPattern(curl) {
+		return invalidBrain("curl_template must not contain raw API keys; use a placeholder like $API_KEY")
+	}
+	if basicAuthInCurl.MatchString(curl) {
+		return invalidBrain("curl_template must not contain basic auth credentials")
+	}
+	matches := authHeaderInCurl.FindAllStringSubmatch(curl, -1)
+	for _, m := range matches {
+		if len(m) >= 3 && !isPlaceholder(m[2]) {
+			return invalidBrain("curl_template auth header must use a placeholder like $API_KEY")
+		}
+	}
+	qMatches := queryParamInCurl.FindAllStringSubmatch(curl, -1)
+	for _, m := range qMatches {
+		if len(m) >= 3 && !isPlaceholder(m[2]) {
+			return invalidBrain("curl_template query parameter must use a placeholder like $API_KEY")
+		}
+	}
+	return nil
+}
+
+func validateHeadersJSON(raw string) error {
+	var headers map[string]any
+	if err := json.Unmarshal([]byte(raw), &headers); err != nil {
+		return invalidBrain("headers_json must be a JSON object")
+	}
+	for k, v := range headers {
+		strVal, ok := v.(string)
+		if !ok {
+			return invalidBrain(fmt.Sprintf("header %q value must be a string", k))
+		}
+		if containsRawKeyPattern(strVal) {
+			return invalidBrain(fmt.Sprintf("header %q must not contain a raw API key", k))
+		}
+		if isSensitiveHeader(k) && !isPlaceholder(strVal) {
+			return invalidBrain(fmt.Sprintf("header %q must use a placeholder like $API_KEY", k))
+		}
+	}
+	return nil
+}
+
+// scrubBrain ensures API responses never expose raw keys even if stored directly in Postgres.
+func scrubBrain(b *Brain) *Brain {
+	if b == nil {
+		return nil
+	}
+	out := *b
+
+	// Scrub curl_template
+	for _, pat := range rawKeyPatterns {
+		out.CurlTemplate = pat.ReplaceAllString(out.CurlTemplate, "[REDACTED]")
+	}
+	out.CurlTemplate = authHeaderInCurl.ReplaceAllStringFunc(out.CurlTemplate, func(match string) string {
+		parts := strings.SplitN(match, ":", 2)
+		if len(parts) != 2 || isPlaceholder(parts[1]) {
+			return match
+		}
+		return parts[0] + ": [REDACTED]"
+	})
+	out.CurlTemplate = queryParamInCurl.ReplaceAllStringFunc(out.CurlTemplate, func(match string) string {
+		parts := strings.SplitN(match, "=", 2)
+		if len(parts) != 2 || isPlaceholder(parts[1]) {
+			return match
+		}
+		return parts[0] + "=[REDACTED]"
+	})
+
+	// Scrub endpoint_url
+	for _, pat := range rawKeyPatterns {
+		out.EndpointURL = pat.ReplaceAllString(out.EndpointURL, "[REDACTED]")
+	}
+	if parsed, err := url.Parse(out.EndpointURL); err == nil {
+		changed := false
+		if parsed.User != nil {
+			parsed.User = nil
+			changed = true
+		}
+		q := parsed.Query()
+		for param, values := range q {
+			if isSensitiveParam(param) {
+				for i, v := range values {
+					if !isPlaceholder(v) {
+						values[i] = "[REDACTED]"
+						changed = true
+					}
+				}
+				q[param] = values
+			}
+		}
+		if changed {
+			parsed.RawQuery = q.Encode()
+			out.EndpointURL = parsed.String()
+		}
+	}
+
+	// Scrub headers_json
+	var headers map[string]string
+	if err := json.Unmarshal([]byte(out.HeadersJSON), &headers); err == nil {
+		changed := false
+		for k, v := range headers {
+			if (isSensitiveHeader(k) && !isPlaceholder(v)) || containsRawKeyPattern(v) {
+				headers[k] = "[REDACTED]"
+				changed = true
+			}
+		}
+		if changed {
+			if raw, err := json.Marshal(headers); err == nil {
+				out.HeadersJSON = string(raw)
+			}
+		}
+	}
+
+	// Scrub default_params
+	var params any
+	if err := json.Unmarshal([]byte(out.DefaultParams), &params); err == nil {
+		if scrubbed, changed := scrubJSONSecrets(params); changed {
+			if raw, err := json.Marshal(scrubbed); err == nil {
+				out.DefaultParams = string(raw)
+			}
+		}
+	}
+	return &out
+}
+
+func scrubJSONSecrets(val any) (any, bool) {
+	switch v := val.(type) {
+	case string:
+		out := v
+		for _, pat := range rawKeyPatterns {
+			out = pat.ReplaceAllString(out, "[REDACTED]")
+		}
+		return out, out != v
+	case map[string]any:
+		changed := false
+		out := make(map[string]any, len(v))
+		for k, item := range v {
+			if isSensitiveParam(k) || isSensitiveHeader(k) {
+				if strVal, ok := item.(string); !ok || !isPlaceholder(strVal) {
+					out[k] = "[REDACTED]"
+					changed = true
+					continue
+				}
+			}
+			clean, c := scrubJSONSecrets(item)
+			out[k] = clean
+			if c {
+				changed = true
+			}
+		}
+		return out, changed
+	case []any:
+		changed := false
+		out := make([]any, len(v))
+		for i, item := range v {
+			clean, c := scrubJSONSecrets(item)
+			out[i] = clean
+			if c {
+				changed = true
+			}
+		}
+		return out, changed
+	default:
+		return val, false
+	}
+}
+
+func invalidBrain(msg string) error {
+	return fmt.Errorf("%w: %s", ErrBrainInvalid, msg)
+}

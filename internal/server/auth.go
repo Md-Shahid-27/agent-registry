@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
+	brainv1 "github.com/Md-Shahid-27/agent-registry/api/brain/v1"
 	apiv1 "github.com/Md-Shahid-27/agent-registry/api/registry/v1"
 	"github.com/Md-Shahid-27/agent-registry/internal/config"
 	domreg "github.com/Md-Shahid-27/agent-registry/internal/domain/registry"
@@ -67,7 +68,8 @@ func (a networkAuth) httpFilter(next http.Handler) http.Handler {
 // New methods and Kratos diagnostic services default to administrator access.
 func readRPC(method string) bool {
 	switch method {
-	case apiv1.AgentRegistry_GetLifecycle_FullMethodName, apiv1.AgentRegistry_ListAudit_FullMethodName, apiv1.AgentRegistry_CompareVersions_FullMethodName,
+	case brainv1.BrainService_GetBrain_FullMethodName, brainv1.BrainService_ListBrains_FullMethodName,
+		apiv1.AgentRegistry_GetLifecycle_FullMethodName, apiv1.AgentRegistry_ListAudit_FullMethodName, apiv1.AgentRegistry_CompareVersions_FullMethodName,
 		api.AgentRegistry_GetAgent_FullMethodName, apiv1.AgentRegistry_GetAgent_FullMethodName,
 		api.AgentRegistry_ListAgents_FullMethodName, apiv1.AgentRegistry_ListAgents_FullMethodName,
 		api.AgentRegistry_ListVersions_FullMethodName, apiv1.AgentRegistry_ListVersions_FullMethodName,

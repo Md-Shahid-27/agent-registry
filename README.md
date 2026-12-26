@@ -28,7 +28,7 @@ make lint
 Apply migrations and start the server:
 
 ```sh
-export DATABASE_URL="postgres://user:pass@localhost:5432/agent_registry?sslmode=disable"
+export DATABASE_URL="postgres://user:pass@localhost:5432/agent-studio?sslmode=disable"
 export AGENT_MODELS="example-model,second-model"
 export AGENT_REGISTRY_SOCKET="$PWD/run/agent-registry.sock"
 make migrate
@@ -52,7 +52,7 @@ export AGENT_REGISTRY_SOCKET="$PWD/run/agent-registry.sock"
 
 ### Configuration
 
-Defaults live in [configs/config.yaml](configs/config.yaml). Pass a custom YAML file with `AGENT_REGISTRY_CONFIG=/path/to/config.yaml`. Environment variables override YAML values:
+[configs/config.example.yaml](configs/config.example.yaml) documents the built-in defaults. Copy it to the ignored `configs/config.yaml` in the registry working directory for local overrides. Set `AGENT_REGISTRY_CONFIG` to select a different file. Environment variables override YAML values. Set `catalog.models` to the model IDs your worker can serve. Keep provider credentials in the model worker and use only key references in brain records.
 
 | Variable | Purpose | Default |
 |---|---|---|
@@ -112,7 +112,7 @@ For the shared Python runtime contract, install `grpcio-tools==1.86.1` in a deve
 Use [scripts/import_sqlite.py](scripts/import_sqlite.py) to import an existing SQLite registry database into an empty, migrated PostgreSQL database:
 
 ```sh
-export DATABASE_URL="postgres://..."
+export DATABASE_URL="postgres://user:pass@localhost:5432/agent-studio?sslmode=disable"
 python3 scripts/import_sqlite.py path/to/agents.db
 ```
 

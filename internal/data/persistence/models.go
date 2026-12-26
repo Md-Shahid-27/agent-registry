@@ -8,12 +8,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type AgentHead struct {
-	AgentID       string
-	LatestVersion int64
-	Archived      bool
-}
-
 type RegistryAudit struct {
 	ID         int64
 	AgentID    string
@@ -29,10 +23,4 @@ type Revision struct {
 	Version   int64
 	Published bool
 	Config    []byte
-}
-
-type Selection struct {
-	System  string
-	AgentID string
-	Version int64
 }
